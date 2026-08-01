@@ -1,0 +1,131 @@
+---
+title: Check that your DGX Spark is ready
+description: A calm first check of your Spark, its terminal, and its NVIDIA GPU.
+kind: lesson
+duration: 10–15 minutes
+goals: [Open a terminal on your DGX Spark, recognise the Spark's ARM-based system, confirm that the NVIDIA GPU is responding]
+prerequisites: [A powered-on DGX Spark that has completed its initial setup]
+---
+
+import QuickCheck from '../../../components/lesson/QuickCheck.astro';
+import Practice from '../../../components/lesson/Practice.astro';
+
+## Why this matters
+
+Before you ask your Spark to do more interesting work, it helps to know that the
+basics are behaving normally. We are going to make a few small checks together: the
+terminal, the software your Spark is running, and the NVIDIA GPU.
+
+Nothing here is a test of you. If something looks different, that is useful
+information. It tells us where to look before a later lesson becomes frustrating.
+
+## What you’ll do
+
+Open Terminal, run five short commands one at a time, and finish with a clear picture
+of whether your Spark is ready for the next lesson.
+
+## Prerequisites
+
+Your DGX Spark should be powered on and past its initial setup. You can work in the
+Terminal app on the Spark itself, or in a terminal connected to it over SSH.
+
+## Learn it
+
+A **terminal** is a window where you can ask the computer to do something by typing a
+short command. You do not need to memorise these commands. For now, copy each one,
+press Enter, and notice the one thing it tells you.
+
+An **operating system** is the basic software that helps the Spark run. The NVIDIA
+**driver** is the software that lets this operating system communicate with the GPU.
+
+## Guided steps
+
+### Open Terminal
+
+Open the Terminal app on your Spark. You should see a prompt waiting for you to type.
+If you are connecting from another computer, make sure the prompt belongs to the
+Spark before continuing.
+
+### 1. Let’s make sure the terminal is listening
+
+```bash
+whoami
+```
+
+You should see the name of the account you are using, then return to the prompt. That
+is enough for now: the terminal is open and ready to work with you.
+
+If you cannot enter the command or do not have a prompt, reconnect to the Spark
+locally or over SSH before moving on.
+
+### 2. See the basic software your Spark is running
+
+```bash
+head -n 2 /etc/os-release
+```
+
+You should see a couple of lines that identify the installed operating system. We are
+only checking that the Spark can tell us about itself, so there is no version number
+to compare with a screenshot or a guide.
+
+If the result looks like it belongs to a different computer, pause here and confirm
+that you are connected to the Spark. There is no need to change the operating system
+for this lesson.
+
+### 3. Make sure you are on the Spark
+
+```bash
+uname -m
+```
+
+On a Spark, you will normally see `aarch64`. That is the short technical name for the
+Spark’s ARM-based system. You do not need to memorise it—just use it as a helpful
+clue that this terminal is talking to the Spark.
+
+If you see `x86_64`, you are probably connected to a different computer. Reconnect to
+the Spark and try this step again. Do not install anything to change this result.
+
+### 4. Ask the NVIDIA driver whether it can see the GPU
+
+```bash
+nvidia-smi -L
+```
+
+You should see a line beginning with `GPU 0` and an NVIDIA GPU name. This is the
+simple version of the check: the NVIDIA driver can see a GPU.
+
+If the command is not found, or it says it cannot communicate with the NVIDIA driver,
+pause here. First make sure you are connected to the Spark. Then check for updates in
+DGX Dashboard. If the problem remains after the supported update path, use NVIDIA DGX
+Spark support rather than trying random driver-install commands.
+
+### 5. Take one fuller look at the GPU
+
+```bash
+nvidia-smi
+```
+
+This time you should see a larger status table with an NVIDIA-SMI and driver header,
+followed by a GPU entry. You do not need to understand every number in the table.
+
+One result can look surprising at first: `Memory-Usage: Not Supported` is normal on a
+DGX Spark. Its GPU shares memory with the rest of the system, so that line is not a
+sign that anything is wrong. Driver and CUDA version numbers can also vary, so a
+working status table matters more than matching an exact version.
+
+If this command cannot find or communicate with the NVIDIA driver, use the same calm
+recovery route as the previous step: confirm the connection, check DGX Dashboard for
+updates, then use NVIDIA support if it is still unresolved.
+
+<QuickCheck question="Does a working NVIDIA GPU status table prove that a local AI model is ready to run?" answers={["No. It confirms the base system and GPU path; a later lesson will test a model workflow.", "Yes. It proves every AI tool and model is ready."]} explanation="This lesson gives you confidence in the Spark's base system. It deliberately does not test model downloads, model serving, or inference yet." />
+
+<Practice task="Run `nvidia-smi` once more, then find the GPU entry in the status table." observation="You can see that the NVIDIA driver and GPU are responding, even if the memory-usage field says Not Supported." reflection="What would you check first if this table did not appear in a later lesson?" />
+
+## You are ready for the next step
+
+- I opened a terminal on my Spark.
+- I saw the Spark’s ARM-based system.
+- I saw an NVIDIA GPU status table.
+
+That is a solid starting point. Next, you will use this ready Spark to run your first
+local AI model.

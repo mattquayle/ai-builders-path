@@ -21,8 +21,8 @@ export default defineConfig({
 					items: [{ label: 'Start Here', link: '/start-here/' }],
 				},
 				{
-					label: 'Your first learning path',
-					items: [{ label: 'A first guided lesson', link: '/sample-path/first-lesson/' }],
+					label: 'Your first DGX Spark lesson',
+					items: [{ label: 'Check that your DGX Spark is ready', link: '/dgx-spark/check-that-your-spark-is-ready/' }],
 				},
 				{
 					label: 'Reference',

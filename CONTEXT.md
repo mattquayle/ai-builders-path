@@ -20,6 +20,12 @@ One teachable session that takes a learner from an explained goal through guided
 and practice.
 _Avoid_: Article, chapter
 
+**Readiness check**:
+A short, guided verification that the learner's DGX Spark environment is prepared for
+the next hands-on lesson. It orients the learner and surfaces blockers; it is not a
+full installation guide.
+_Avoid_: Setup lesson, health check
+
 **Glossary**:
 A reusable collection of plain-language definitions for terms that learners may need
 to revisit.
