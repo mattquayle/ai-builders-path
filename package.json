@@ -13,7 +13,8 @@
     "check:glossary-navigation": "node scripts/check-glossary-navigation.mjs",
     "check:first-local-model": "node scripts/check-first-local-model.mjs && node scripts/build-first-local-model-starter.mjs --check",
     "check:content": "npm run check:dgx-spark-glossary && npm run check:glossary-navigation && npm run check:first-local-model",
-    "build:first-local-model-starter": "node scripts/build-first-local-model-starter.mjs"
+    "build:first-local-model-starter": "node scripts/build-first-local-model-starter.mjs",
+    "prototype:chatbot": "python3 starter-projects/first-local-model/prototype-chatbot-interaction/chat_prototype.py"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.41.6",
