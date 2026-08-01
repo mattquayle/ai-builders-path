@@ -22,6 +22,10 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
 </script>
 <style>
 	.term { padding: 0; border: 0; border-bottom: 1px dotted currentColor; background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
-	dialog { max-width: 32rem; border: 0; border-radius: .75rem; padding: 2rem; box-shadow: 0 1rem 4rem #0004; } dialog::backdrop { background: #12251c88; }
-	.label { color: #397151; font-size: .75rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }.close { float: right; border: 0; background: none; font-size: 1.5rem; cursor: pointer; }
+	dialog { max-width: 32rem; border: 1px solid #cfd7cf; border-radius: .75rem; padding: 2rem; background: #faf8f1; color: #17231e; box-shadow: 0 1rem 4rem #0004; }
+	dialog::backdrop { background: #12251c88; }
+	dialog a { color: #254f3b; font-weight: 700; }
+	.label { color: #356b51; font-size: .75rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+	.close { float: right; border: 0; background: none; color: #17231e; font-size: 1.5rem; cursor: pointer; }
+	.close:focus-visible, dialog a:focus-visible { outline: 2px solid #356b51; outline-offset: .2rem; }
 </style>
