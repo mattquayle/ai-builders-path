@@ -1,0 +1,171 @@
+---
+// PROTOTYPE: Three first-shell layouts, switchable with ?variant=A|B|C.
+// This route is throwaway design exploration for issue “Prototype the visual language and key shell screens”.
+const variants = {
+	A: 'Guided Welcome',
+	B: 'Path Map',
+	C: 'Learning Desk',
+};
+---
+
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width" />
+		<title>AI Builder’s Path — visual prototype</title>
+	</head>
+	<body>
+		<main>
+			<section class="variant welcome" data-variant="A">
+				<header class="topline"><strong>AI Builder’s Path</strong><span>Start where you are</span></header>
+				<div class="welcome-hero">
+					<p class="eyebrow">A clear first step</p>
+					<h1>Learn AI development<br />by building, patiently.</h1>
+					<p class="lede">You do not need to know the vocabulary yet. We will introduce one useful idea at a time, explain why it matters, then help you try it.</p>
+					<a class="primary" href="#start">Start here <span>→</span></a>
+				</div>
+				<div class="welcome-steps" id="start">
+					<div><b>01</b><h2>Get oriented</h2><p>See how learning paths, modules, and lessons fit together.</p></div>
+					<div><b>02</b><h2>Follow a path</h2><p>Take one small, guided step at a time.</p></div>
+					<div><b>03</b><h2>Make it yours</h2><p>Practice, reflect, and choose what comes next.</p></div>
+				</div>
+			</section>
+
+			<section class="variant path-map" data-variant="B" hidden>
+				<aside>
+					<strong>AI Builder’s Path</strong>
+					<nav aria-label="Main navigation"><a class="active" href="#home">Home</a><a href="#start">Start Here</a><a href="#glossary">Glossary</a></nav>
+					<div class="side-note"><span>YOUR FIRST PATH</span><b>0 of 3 milestones explored</b></div>
+				</aside>
+				<div class="map-content">
+					<p class="eyebrow">Your first learning path</p>
+					<h1>A map, not a mountain.</h1>
+					<p class="lede">This sample path shows how AI Builder’s Path guides you from “I’m new here” to a first confident step.</p>
+					<ol class="milestones">
+						<li class="current"><span>1</span><div><b>Begin with a question</b><p>Understand what you are about to learn and why.</p></div><em>Start →</em></li>
+						<li><span>2</span><div><b>Learn by doing</b><p>Follow small, explained steps at your own pace.</p></div></li>
+						<li><span>3</span><div><b>Look back and continue</b><p>Check your understanding, then choose the next step.</p></div></li>
+					</ol>
+				</div>
+			</section>
+
+			<section class="variant desk" data-variant="C" hidden>
+				<header><strong>AI Builder’s Path</strong><nav><a href="#home">Home</a><a href="#glossary">Glossary</a><button type="button">What is this?</button></nav></header>
+				<div class="desk-grid">
+					<div class="lesson-card">
+						<p class="eyebrow">Start here · 5 minutes</p>
+						<h1>Before we begin</h1>
+						<p>This is a place to learn by building. Each lesson tells you what you will do, explains new words in plain language, and leaves room to practice.</p>
+						<div class="prompt"><span>Today’s question</span><b>How will this learning path help me move forward?</b></div>
+						<a class="primary" href="#first-lesson">Open the first lesson <span>→</span></a>
+					</div>
+					<aside class="desk-sidebar"><p>YOUR JOURNEY</p><div class="progress"><i></i></div><b>You are at the beginning</b><ul><li class="done">Welcome</li><li class="now">Start Here</li><li>First lesson</li><li>Practice</li></ul><a href="#glossary">Browse the glossary ↗</a></aside>
+				</div>
+			</section>
+		</main>
+
+		{import.meta.env.DEV && <div class="switcher" aria-label="Prototype variant switcher">
+			<button type="button" data-direction="previous" aria-label="Previous variant">←</button>
+			<strong data-variant-label> A — {variants.A} </strong>
+			<button type="button" data-direction="next" aria-label="Next variant">→</button>
+		</div>}
+
+		<script define:vars={{ variants }}>
+			const keys = Object.keys(variants);
+			const switcher = document.querySelector('.switcher');
+			let current = new URL(window.location.href).searchParams.get('variant')?.toUpperCase();
+			if (!keys.includes(current)) current = 'A';
+
+			function render(next) {
+				current = next;
+				document.querySelectorAll('[data-variant]').forEach((element) => {
+					element.hidden = element.dataset.variant !== current;
+				});
+				document.querySelector('[data-variant-label]').textContent = `${current} — ${variants[current]}`;
+				const url = new URL(window.location.href);
+				url.searchParams.set('variant', current);
+				history.replaceState({}, '', url);
+			}
+
+			function cycle(direction) {
+				const index = keys.indexOf(current);
+				render(keys[(index + direction + keys.length) % keys.length]);
+			}
+
+			switcher?.addEventListener('click', (event) => {
+				const button = event.target.closest('button[data-direction]');
+				if (button) cycle(button.dataset.direction === 'next' ? 1 : -1);
+			});
+			document.addEventListener('keydown', (event) => {
+				if (['INPUT', 'TEXTAREA'].includes(event.target.tagName) || event.target.isContentEditable) return;
+				if (event.key === 'ArrowLeft') cycle(-1);
+				if (event.key === 'ArrowRight') cycle(1);
+			});
+			render(current);
+		</script>
+	</body>
+</html>
+
+<style>
+	:root { color: #17231e; background: #f8f6ef; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+	* { box-sizing: border-box; }
+	body { margin: 0; }
+	a { color: inherit; }
+	.variant { min-height: 100vh; }
+	.topline, .desk > header { display: flex; align-items: center; justify-content: space-between; padding: 1.4rem clamp(1.5rem, 6vw, 6rem); font-size: .95rem; }
+	.eyebrow { color: #4d7661; font-size: .78rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+	.lede { color: #526059; font-size: 1.15rem; line-height: 1.65; max-width: 40rem; }
+	.primary { display: inline-flex; gap: .7rem; align-items: center; margin-top: 1.2rem; padding: .9rem 1.25rem; border-radius: .4rem; background: #254f3b; color: white; font-weight: 750; text-decoration: none; }
+	.primary span { font-size: 1.25rem; }
+	/* A — a generous, linear invitation. */
+	.welcome { background: radial-gradient(circle at 82% 12%, #d9e7cf 0, transparent 26rem), #faf8f1; }
+	.welcome-hero { padding: clamp(4rem, 11vw, 9rem) clamp(1.5rem, 15vw, 14rem) clamp(4rem, 9vw, 7rem); }
+	.welcome h1, .map-content h1, .lesson-card h1 { margin: .35rem 0 1rem; font-family: Georgia, serif; font-size: clamp(2.8rem, 6vw, 5.8rem); font-weight: 500; letter-spacing: -.05em; line-height: .98; }
+	.welcome-steps { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid #d7ddd4; }
+	.welcome-steps div { min-height: 15rem; padding: 2rem clamp(1.5rem, 4vw, 4rem); border-right: 1px solid #d7ddd4; }
+	.welcome-steps b { color: #4d7661; }
+	.welcome-steps h2 { margin-bottom: .3rem; font-size: 1.1rem; }
+	.welcome-steps p { color: #59645e; line-height: 1.5; }
+	/* B — a navigable map with the learning structure always in view. */
+	.path-map { display: grid; grid-template-columns: minmax(14rem, 21rem) 1fr; background: #f4f5f0; }
+	.path-map aside { display: flex; min-height: 100vh; flex-direction: column; gap: 3rem; padding: 2rem; border-right: 1px solid #d3d9d1; background: #e8eee6; }
+	.path-map nav { display: grid; gap: .5rem; }
+	.path-map nav a { padding: .7rem; border-radius: .35rem; text-decoration: none; }
+	.path-map nav .active { background: #254f3b; color: #fff; }
+	.side-note { margin-top: auto; display: grid; gap: .5rem; color: #53625a; font-size: .86rem; }
+	.side-note span { color: #4d7661; font-size: .68rem; font-weight: 800; letter-spacing: .1em; }
+	.map-content { max-width: 60rem; padding: clamp(3rem, 9vw, 8rem); }
+	.map-content h1 { font-size: clamp(3rem, 5vw, 5rem); }
+	.milestones { display: grid; gap: 1px; margin: 3rem 0 0; padding: 0; background: #d6ddd5; list-style: none; }
+	.milestones li { display: grid; grid-template-columns: 2.5rem 1fr auto; gap: 1rem; align-items: center; padding: 1.4rem; background: #f9faf6; }
+	.milestones li span { display: grid; width: 2rem; height: 2rem; place-items: center; border: 1px solid #a9b7aa; border-radius: 50%; font-size: .82rem; }
+	.milestones li p { margin: .3rem 0 0; color: #5d6861; }
+	.milestones .current { background: #fff6db; }
+	.milestones .current span { border-color: #e39b27; background: #edb344; }
+	.milestones em { color: #254f3b; font-style: normal; font-weight: 800; }
+	/* C — a compact, task-focused lesson desk. */
+	.desk { background: #f2efe5; }
+	.desk > header { border-bottom: 1px solid #dad4c4; }
+	.desk > header nav { display: flex; align-items: center; gap: 1.2rem; font-size: .9rem; }
+	.desk > header a { text-decoration: none; }
+	.desk > header button { padding: .55rem .8rem; border: 1px solid #b8b2a4; border-radius: .3rem; background: transparent; }
+	.desk-grid { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(16rem, .75fr); min-height: calc(100vh - 4.5rem); }
+	.lesson-card { max-width: 50rem; padding: clamp(3rem, 9vw, 8rem); }
+	.lesson-card h1 { font-size: clamp(3rem, 5vw, 5.5rem); }
+	.lesson-card > p:not(.eyebrow) { max-width: 38rem; color: #4f5b52; font-size: 1.15rem; line-height: 1.65; }
+	.prompt { display: grid; gap: .5rem; margin-top: 2.7rem; padding: 1.2rem; border-left: .3rem solid #d89b35; background: #fffaf0; }
+	.prompt span, .desk-sidebar > p { color: #7c663f; font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+	.desk-sidebar { padding: clamp(2rem, 5vw, 4rem) 2rem; border-left: 1px solid #dad4c4; background: #e6e6d9; }
+	.progress { height: .45rem; overflow: hidden; margin: 1.4rem 0 .8rem; border-radius: 2rem; background: #c7ccbf; }
+	.progress i { display: block; width: 25%; height: 100%; background: #397151; }
+	.desk-sidebar ul { display: grid; gap: .9rem; margin: 2rem 0; padding: 0; list-style: none; color: #617067; }
+	.desk-sidebar li::before { display: inline-block; width: 1.3rem; color: #7d8f82; content: '○'; }
+	.desk-sidebar .done::before { color: #397151; content: '✓'; }
+	.desk-sidebar .now { color: #17231e; font-weight: 800; }
+	.desk-sidebar .now::before { color: #d89b35; content: '●'; }
+	.desk-sidebar a { color: #254f3b; font-weight: 800; }
+	.switcher { position: fixed; z-index: 20; bottom: 1rem; left: 50%; display: flex; align-items: center; gap: .5rem; min-width: 18rem; justify-content: space-between; padding: .45rem; transform: translateX(-50%); border: 1px solid #233127; border-radius: .75rem; background: #17231e; box-shadow: 0 .5rem 2rem #17231e55; color: #fff; }
+	.switcher button { width: 2.2rem; height: 2.2rem; border: 0; border-radius: .5rem; background: #e2efdf; color: #17231e; font-size: 1.15rem; }
+	.switcher strong { font-size: .8rem; }
+	@media (max-width: 700px) { .welcome-steps, .path-map, .desk-grid { grid-template-columns: 1fr; } .welcome-steps div { min-height: auto; border-right: 0; border-bottom: 1px solid #d7ddd4; } .path-map aside { min-height: auto; gap: 1.5rem; border-right: 0; border-bottom: 1px solid #d3d9d1; } .path-map nav { display: flex; } .side-note { display: none; } .milestones li { grid-template-columns: 2rem 1fr; } .milestones em { grid-column: 2; } .desk-sidebar { border-top: 1px solid #dad4c4; border-left: 0; } }
+</style>
