@@ -4,6 +4,10 @@ description: Learn AI development by building, patiently.
 template: splash
 ---
 
+import HeroVariantSwitcher from '../../components/prototype/HeroVariantSwitcher.astro';
+
+<div class="welcome-hero">
+
 <p class="welcome-eyebrow">A clear first step</p>
 
 # Learn AI development by building, patiently.
@@ -11,6 +15,8 @@ template: splash
 You do not need to know the vocabulary yet. We will introduce one useful idea at a time, explain why it matters, then help you try it.
 
 <p><a class="welcome-action" href="./start-here/">Start here <span aria-hidden="true">→</span></a></p>
+
+</div>
 
 <div class="welcome-steps">
   <section>
@@ -29,3 +35,5 @@ You do not need to know the vocabulary yet. We will introduce one useful idea at
     <p>Practice, reflect, and choose what comes next.</p>
   </section>
 </div>
+
+<HeroVariantSwitcher />

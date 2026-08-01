@@ -81,6 +81,106 @@ body {
 	text-transform: uppercase;
 }
 
+/* PROTOTYPE: DGX Spark landing backgrounds. Remove after a direction is chosen. */
+.sl-markdown-content .welcome-hero {
+	display: flex;
+	min-height: clamp(32rem, 67vh, 42rem);
+	box-sizing: border-box;
+	flex-direction: column;
+	justify-content: center;
+	margin: calc(-1 * var(--sl-content-pad-y, 1rem)) calc(-1 * var(--sl-content-pad-x, 1rem)) 0;
+	padding: clamp(3rem, 7vw, 6.5rem) var(--sl-content-pad-x, 1rem);
+	background-position: center;
+	background-size: cover;
+}
+
+.sl-markdown-content .welcome-hero > :not(.welcome-action) {
+	max-width: 48rem;
+}
+
+.sl-markdown-content .welcome-hero > h1 {
+	margin-block: 0.6rem 1.4rem;
+}
+
+.sl-markdown-content .welcome-hero > p:not(.welcome-eyebrow) {
+	max-width: 42rem;
+	font-size: clamp(1rem, 1.4vw, 1.22rem);
+	line-height: 1.65;
+}
+
+html[data-hero-variant='A'] .welcome-hero {
+	background-image:
+		linear-gradient(90deg, rgba(250, 248, 241, 0.99) 0%, rgba(250, 248, 241, 0.88) 46%, rgba(250, 248, 241, 0) 72%),
+		url('/ai-builders-path/prototypes/dgx-spark-landing/warm-studio.png');
+}
+
+html[data-hero-variant='B'] .welcome-hero {
+	background-image:
+		linear-gradient(90deg, rgba(7, 21, 16, 0.82) 0%, rgba(7, 21, 16, 0.52) 50%, rgba(7, 21, 16, 0) 76%),
+		url('/ai-builders-path/prototypes/dgx-spark-landing/architectural-dusk.png');
+}
+
+html[data-hero-variant='B'] .welcome-hero :is(h1, p) {
+	color: #f6f2e8;
+}
+
+html[data-hero-variant='B'] .welcome-hero .welcome-eyebrow {
+	color: #a8c7b6;
+}
+
+html[data-hero-variant='B'] .welcome-hero .welcome-action {
+	background: #f6f2e8;
+	color: #173d2d;
+}
+
+html[data-hero-variant='C'] .welcome-hero {
+	background-image:
+		linear-gradient(90deg, rgba(250, 248, 241, 0.98) 0%, rgba(250, 248, 241, 0.66) 48%, rgba(250, 248, 241, 0) 70%),
+		url('/ai-builders-path/prototypes/dgx-spark-landing/technical-editorial.png');
+}
+
+.prototype-switcher {
+	position: fixed;
+	z-index: 100;
+	bottom: 1.25rem;
+	left: 50%;
+	display: grid;
+	grid-template-columns: 2.5rem minmax(13rem, auto) 2.5rem;
+	align-items: center;
+	padding: 0.4rem;
+	transform: translateX(-50%);
+	border: 1px solid rgba(255, 255, 255, 0.18);
+	border-radius: 999px;
+	background: #17231e;
+	box-shadow: 0 0.7rem 2rem rgba(23, 35, 30, 0.24);
+	color: #fff;
+	font-size: 0.85rem;
+	font-weight: 700;
+}
+
+.prototype-switcher span {
+	padding-inline: 0.8rem;
+	text-align: center;
+}
+
+.prototype-switcher button {
+	display: grid;
+	width: 2.5rem;
+	height: 2.5rem;
+	place-items: center;
+	border: 0;
+	border-radius: 50%;
+	background: rgba(255, 255, 255, 0.12);
+	color: #fff;
+	cursor: pointer;
+	font: inherit;
+}
+
+.prototype-switcher button:hover,
+.prototype-switcher button:focus-visible {
+	background: rgba(255, 255, 255, 0.24);
+}
+
 .sl-markdown-content .welcome-action {
 	display: inline-flex;
 	align-items: center;
@@ -173,6 +273,42 @@ body {
 }
 
 @media (max-width: 700px) {
+	.sl-markdown-content .welcome-hero {
+		min-height: 43rem;
+		justify-content: flex-start;
+		padding-top: 3.5rem;
+		background-position: 68% center;
+	}
+
+	html[data-hero-variant] .welcome-hero {
+		background-image: linear-gradient(180deg, rgba(250, 248, 241, 0.99) 0%, rgba(250, 248, 241, 0.94) 51%, rgba(250, 248, 241, 0.05) 78%), var(--prototype-mobile-image);
+	}
+
+	html[data-hero-variant='A'] .welcome-hero {
+		--prototype-mobile-image: url('/ai-builders-path/prototypes/dgx-spark-landing/warm-studio.png');
+	}
+
+	html[data-hero-variant='B'] .welcome-hero {
+		--prototype-mobile-image: url('/ai-builders-path/prototypes/dgx-spark-landing/architectural-dusk.png');
+	}
+
+	html[data-hero-variant='B'] .welcome-hero :is(h1, p) {
+		color: #17231e;
+	}
+
+	html[data-hero-variant='B'] .welcome-hero .welcome-eyebrow {
+		color: #356b51;
+	}
+
+	html[data-hero-variant='C'] .welcome-hero {
+		--prototype-mobile-image: url('/ai-builders-path/prototypes/dgx-spark-landing/technical-editorial.png');
+	}
+
+	.prototype-switcher {
+		width: calc(100% - 2rem);
+		grid-template-columns: 2.5rem minmax(0, 1fr) 2.5rem;
+	}
+
 	.guided-header {
 		align-items: flex-start;
 		flex-direction: column;

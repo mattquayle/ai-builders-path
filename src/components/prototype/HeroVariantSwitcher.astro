@@ -1,0 +1,55 @@
+---
+// PROTOTYPE: Three DGX Spark landing backgrounds, switchable via ?variant=.
+const enabled = import.meta.env.DEV;
+---
+
+{enabled && (
+	<nav class="prototype-switcher" aria-label="Landing page background prototypes">
+		<button type="button" data-direction="previous" aria-label="Previous prototype">←</button>
+		<span data-variant-label>Prototype A — Warm studio</span>
+		<button type="button" data-direction="next" aria-label="Next prototype">→</button>
+	</nav>
+)}
+
+{enabled && (
+	<script is:inline>
+		const variants = [
+			{ key: 'A', label: 'Warm studio' },
+			{ key: 'B', label: 'Architectural dusk' },
+			{ key: 'C', label: 'Technical editorial' },
+		];
+		const params = new URLSearchParams(window.location.search);
+		const requested = (params.get('variant') || 'A').toUpperCase();
+		let currentIndex = Math.max(0, variants.findIndex(({ key }) => key === requested));
+		const switcher = document.querySelector('.prototype-switcher');
+		const label = switcher?.querySelector('[data-variant-label]');
+
+		function render() {
+			const variant = variants[currentIndex];
+			document.documentElement.dataset.heroVariant = variant.key;
+			if (label) label.textContent = `Prototype ${variant.key} — ${variant.label}`;
+		}
+
+		function select(offset) {
+			currentIndex = (currentIndex + offset + variants.length) % variants.length;
+			const url = new URL(window.location.href);
+			url.searchParams.set('variant', variants[currentIndex].key);
+			window.history.replaceState({}, '', url);
+			render();
+		}
+
+		switcher?.addEventListener('click', (event) => {
+			const button = event.target.closest('button[data-direction]');
+			if (!button) return;
+			select(button.dataset.direction === 'next' ? 1 : -1);
+		});
+
+		window.addEventListener('keydown', (event) => {
+			if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+			if (event.target.matches('input, textarea, [contenteditable]')) return;
+			select(event.key === 'ArrowRight' ? 1 : -1);
+		});
+
+		render();
+	</script>
+)}
