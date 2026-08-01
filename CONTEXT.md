@@ -1,0 +1,26 @@
+# AI Builder's Path
+
+AI Builder's Path is a beginner-first learning site for people developing AI skills.
+Its language keeps the learning journey explicit and avoids assuming prior knowledge.
+
+## Learning structure
+
+**Learning path**:
+A guided journey through a related area of AI development, ordered so a learner can
+progress from one stage to the next.
+_Avoid_: Course, track
+
+**Module**:
+A coherent milestone within a learning path that groups lessons around one meaningful
+stage of progress.
+_Avoid_: Unit, section
+
+**Lesson**:
+One teachable session that takes a learner from an explained goal through guided work
+and practice.
+_Avoid_: Article, chapter
+
+**Glossary**:
+A reusable collection of plain-language definitions for terms that learners may need
+to revisit.
+_Avoid_: Dictionary, reference list
