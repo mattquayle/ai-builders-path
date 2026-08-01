@@ -1,7 +1,12 @@
 # AI Builder's Path
 
 AI Builder's Path is a beginner-first learning site for people developing AI skills.
-Its language keeps the learning journey explicit and avoids assuming prior knowledge.
+Its language keeps the learning journey explicit and avoids unstated prerequisites.
+
+**Beginner-first**:
+A learning approach for people beginning AI development. Lessons may require explicitly
+stated programming or technical knowledge; beginner-first does not mean teaching those
+prerequisites as part of the learning path.
 
 ## Learning structure
 
