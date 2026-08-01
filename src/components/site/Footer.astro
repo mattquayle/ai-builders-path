@@ -1,0 +1,16 @@
+---
+import Pagination from 'virtual:starlight/components/Pagination';
+const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
+---
+
+<footer class="guided-footer">
+	<div>
+		<p class="guided-footer-title">AI Builder’s Path</p>
+		<p>A calm place to learn AI development one useful idea at a time.</p>
+	</div>
+	<nav aria-label="Footer navigation">
+		<a href={`${base}start-here/`}>About this learning space</a>
+		<a href="https://github.com/mattquayle/ai-builders-path/discussions/categories/feedback">Feedback</a>
+	</nav>
+	<Pagination />
+</footer>

@@ -1,4 +1,6 @@
 ---
 const { href, reason } = Astro.props;
+const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
+const destination = href === '/' ? base : href;
 ---
-<section class="block"><h2>Next Step</h2><p>{reason}</p><a href={href}>Continue when you’re ready →</a></section>
+<section class="block"><h2>Next Step</h2><p>{reason}</p><a href={destination}>Continue when you’re ready →</a></section>

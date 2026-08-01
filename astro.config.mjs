@@ -10,6 +10,25 @@ export default defineConfig({
 		starlight({
 			title: "AI Builder's Path",
 			description: 'A beginner-first AI development learning site.',
+			customCss: ['/src/styles/guided-welcome.css'],
+			components: {
+				Header: './src/components/site/Header.astro',
+				Footer: './src/components/site/Footer.astro',
+			},
+			sidebar: [
+				{
+					label: 'Begin here',
+					items: [{ label: 'Start Here', link: '/start-here/' }],
+				},
+				{
+					label: 'Your first learning path',
+					items: [{ label: 'A first guided lesson', link: '/sample-path/first-lesson/' }],
+				},
+				{
+					label: 'Reference',
+					items: [{ label: 'Glossary', link: '/glossary/inference/' }],
+				},
+			],
 		}),
 	],
 });

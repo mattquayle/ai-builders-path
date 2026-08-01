@@ -5,6 +5,7 @@ const { id } = Astro.props;
 const entry = await getEntry('docs', `glossary/${id}`);
 if (!entry?.data.definition) throw new Error(`Missing glossary entry for term: ${id}`);
 const dialogId = `term-${id}`;
+const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
 ---
 
 <button class="term" type="button" aria-haspopup="dialog" aria-controls={dialogId} data-term={dialogId}><slot /></button>
@@ -13,7 +14,7 @@ const dialogId = `term-${id}`;
 	<p class="label">Glossary</p>
 	<h2 id={`${dialogId}-title`}>{entry.data.term}</h2>
 	<p>{entry.data.definition}</p>
-	<a href={`/glossary/${id}/`}>Open the full glossary entry</a>
+	<a href={`${base}glossary/${id}/`}>Open the full glossary entry</a>
 </dialog>
 <script>
 	document.querySelectorAll('[data-term]').forEach((button) => button.addEventListener('click', () => document.getElementById(button.dataset.term)?.showModal()));
