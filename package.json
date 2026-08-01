@@ -8,7 +8,8 @@
     "build": "astro build",
 		"preview": "astro preview",
 		"astro": "astro",
-		"check:dgx-spark-glossary": "node scripts/check-dgx-spark-glossary.mjs"
+		"check:dgx-spark-glossary": "node scripts/check-dgx-spark-glossary.mjs",
+		"check:glossary-navigation": "node scripts/check-glossary-navigation.mjs"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.41.6",

@@ -25,8 +25,11 @@ export default defineConfig({
 					items: [{ label: 'Check that your DGX Spark is ready', link: '/dgx-spark/check-that-your-spark-is-ready/' }],
 				},
 				{
-					label: 'Reference',
-					items: [{ label: 'Glossary', link: '/glossary/inference/' }],
+					label: 'Glossary',
+					items: [
+						{ label: 'Glossary overview', link: '/glossary/' },
+						{ autogenerate: { directory: 'glossary' } },
+					],
 				},
 			],
 		}),

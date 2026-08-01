@@ -1,0 +1,26 @@
+---
+import { getCollection } from 'astro:content';
+
+const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
+const entries = (await getCollection('docs', ({ data }) => data.kind === 'glossary')).sort((a, b) =>
+	a.data.term.localeCompare(b.data.term)
+);
+---
+
+<ul class="glossary-index">
+	{
+		entries.map((entry) => (
+			<li>
+				<a href={`${base}${entry.id}/`}>{entry.data.term}</a>
+				<p>{entry.data.definition}</p>
+			</li>
+		))
+	}
+</ul>
+
+<style>
+	.glossary-index { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 1rem; padding: 0; list-style: none; }
+	.glossary-index li { border: 1px solid #cfd7cf; border-radius: .5rem; padding: 1rem; background: #fefdf8; }
+	.glossary-index a { color: #173d2d; font-weight: 750; }
+	.glossary-index p { margin: .5rem 0 0; color: #526059; line-height: 1.5; }
+</style>
