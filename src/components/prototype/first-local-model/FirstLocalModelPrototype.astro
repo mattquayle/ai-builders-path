@@ -1,0 +1,248 @@
+---
+const isPrototypeReview = !import.meta.env.PROD;
+
+const setupCommands = [
+	{ label: 'Check for uv', command: 'uv --version' },
+	{ label: 'Enter the starter workspace', command: 'cd ~/ai-builders-path/first-local-model' },
+	{ label: 'Create the exact environment', command: 'uv sync --locked' },
+	{ label: 'Run the model', command: 'uv run python run_model.py' },
+];
+---
+
+<!-- Three variants of the same lesson walkthrough, switchable via `?variant=` on a throwaway review route. -->
+<div class="prototype-shell" data-prototype-root>
+	<section class="variant variant-a" data-prototype-variant="A">
+		<header class="lesson-hero">
+			<p class="eyebrow">Lesson 2 · 20–30 minutes, plus the first download</p>
+			<h1>Run your first local AI model</h1>
+			<p class="lede">You have already checked that your Spark and GPU respond. Now you’ll give that GPU a small AI model, ask it a question, and see the answer change when your prompt changes.</p>
+			<div class="promise"><strong>By the end:</strong> one reusable workspace, one response generated on your GPU, and no Python knowledge required.</div>
+		</header>
+
+		<div class="calm-flow">
+			<section>
+				<p class="section-number">01</p><h2>Before we begin</h2>
+				<p>Finish <em>Check that your DGX Spark is ready</em>, connect the Spark to the internet, and allow at least 6 GB of free space. You won’t need an account, token, or <code>sudo</code>.</p>
+				<aside><strong>Two kinds of waiting</strong><br />The environment and model download only on the first run. Later runs reuse the copies stored on your Spark.</aside>
+			</section>
+
+			<section>
+				<p class="section-number">02</p><h2>Make a safe place to work</h2>
+				<p>Download the lesson starter, then extract it as <code>~/ai-builders-path/first-local-model</code>. Its lock file keeps this lesson’s tools separate from the rest of your Spark.</p>
+				<div class="command-stack">{setupCommands.slice(0, 3).map(({ label, command }) => <div class="command"><span>{label}</span><code>{command}</code></div>)}</div>
+				<p class="recovery"><strong>If something stops:</strong> a network error means retry the same command when the connection is stable. A space error means free storage before retrying. Don’t replace the pinned versions.</p>
+			</section>
+
+			<section>
+				<p class="section-number">03</p><h2>Ask the model</h2>
+				<p>The starter script loads <strong>SmolLM2-360M-Instruct</strong> at an exact revision. Run it without editing anything yet.</p>
+				<div class="command"><span>From the workspace</span><code>uv run python run_model.py</code></div>
+				<div class="expected"><span>What success looks like</span><pre>Model: SmolLM2-360M-Instruct
+Device: cuda:0 (NVIDIA GB10)
+Prompt: Why do leaves change colour?
+Response: ...</pre></div>
+				<p>The exact wording can differ. The important proof is <code>cuda:0</code>: that says the model performed <strong>inference</strong> on the Spark’s GPU.</p>
+			</section>
+
+			<section>
+				<p class="section-number">04</p><h2>Make it yours</h2>
+				<p>Open <code>run_model.py</code>, change only the text beside <code>PROMPT =</code>, save, then run the same command again.</p>
+				<div class="edit-card"><code>PROMPT = "Explain in one short sentence why the Moon looks bright."</code></div>
+				<p>This time the model and environment are already cached. A new response without another model download is evidence that your workspace is reusable.</p>
+			</section>
+
+			<section class="finish-card">
+				<p class="section-number">05</p><h2>Pause and notice what you built</h2>
+				<p><strong>Quick check:</strong> Which output proves the model ran locally on the GPU—the natural-language response, or the <code>cuda:0</code> device line?</p>
+				<details><summary>Reveal the explanation</summary><p>The <code>cuda:0</code> line. A response alone does not tell you where it was generated.</p></details>
+				<h3>Your practice</h3><p>Try one more prompt of your own. Notice whether the response changes and whether the model downloads again.</p>
+				<ul class="checklist"><li>I created the locked workspace.</li><li>I saw <code>cuda:0</code> and a coherent response.</li><li>I changed the prompt and received a different response.</li></ul>
+				<p><strong>Keep this workspace.</strong> The next lesson can build on the model you have already downloaded.</p>
+			</section>
+		</div>
+	</section>
+
+	<section class="variant variant-b" data-prototype-variant="B" hidden>
+		<header class="mission-hero">
+			<div><p class="eyebrow">Lesson 2 · Your Spark, your model</p><h1>Reach first inference</h1><p>Four visible milestones take you from a ready GPU to a changed local response.</p></div>
+			<div class="mission-status"><span>Mission</span><strong>0 / 4</strong><small>20–30 active minutes</small></div>
+		</header>
+		<div class="milestone-layout">
+			<nav class="rail" aria-label="Lesson milestones">
+				<a href="#b-one"><b>1</b><span>Prepare<br /><small>safe workspace</small></span></a>
+				<a href="#b-two"><b>2</b><span>Equip<br /><small>locked tools</small></span></a>
+				<a href="#b-three"><b>3</b><span>Run<br /><small>GPU inference</small></span></a>
+				<a href="#b-four"><b>4</b><span>Change<br /><small>your prompt</small></span></a>
+			</nav>
+			<main class="milestones">
+				<section id="b-one"><p class="milestone-tag">Milestone 1</p><h2>Prepare a home for the model</h2><p>Start after the readiness lesson, with internet access and 6 GB free. Download and extract the starter into:</p><code class="big-code">~/ai-builders-path/first-local-model</code><div class="proof"><span>Ready when</span>You can see <code>pyproject.toml</code>, <code>uv.lock</code>, and <code>run_model.py</code>.</div></section>
+				<section id="b-two"><p class="milestone-tag">Milestone 2</p><h2>Equip it without changing your Spark</h2>{setupCommands.slice(0, 3).map(({ label, command }) => <div class="action-row"><div><strong>{label}</strong><small>Copy, paste, press Enter</small></div><code>{command}</code></div>)}<div class="proof"><span>Ready when</span><code>uv sync --locked</code> finishes without an error.</div><details><summary>Download stuck, disk full, or command missing?</summary><p>Retry after restoring the connection or storage. If <code>uv</code> is missing, use the bounded user-space install shown by the lesson—never <code>sudo</code>. Keep the provided lock file.</p></details></section>
+				<section id="b-three"><p class="milestone-tag">Milestone 3</p><h2>Cross the GPU line</h2><div class="action-row primary"><div><strong>Run the starter</strong><small>The first model download is about 700 MB</small></div><code>uv run python run_model.py</code></div><div class="signal-grid"><div><span>MODEL</span><strong>SmolLM2 360M</strong></div><div><span>DEVICE</span><strong>cuda:0 · GB10</strong></div><div><span>RESULT</span><strong>Coherent answer</strong></div></div><div class="proof"><span>Proof that matters</span><code>cuda:0</code> proves local GPU inference. The prose response by itself does not.</div></section>
+				<section id="b-four"><p class="milestone-tag">Milestone 4</p><h2>Change the input, change the result</h2><p>Edit only <code>PROMPT</code> in <code>run_model.py</code>:</p><code class="big-code">PROMPT = "Explain in one short sentence why the Moon looks bright."</code><p>Run the same command. The cached model should start without another download and produce a different answer.</p><div class="proof"><span>Mission complete when</span>You can point to a changed response, a reused download, and the GPU device line.</div></section>
+				<section class="debrief"><p class="milestone-tag">Debrief</p><h2>Can you read the evidence?</h2><p><strong>Quick check:</strong> If the script prints a fluent answer but no device line, have you proved GPU inference?</p><details><summary>Check your answer</summary><p>No. The lesson prints the device so you do not have to infer where the work happened.</p></details><h3>Optional practice</h3><p>Write a third prompt. Predict whether it needs to download the model before you run it.</p><p class="next">Save the workspace. Your next build starts from here →</p></section>
+			</main>
+		</div>
+	</section>
+
+	<section class="variant variant-c" data-prototype-variant="C" hidden>
+		<header class="workbench-hero"><div><p class="eyebrow">Workbench 02</p><h1>Build a local model workspace</h1></div><div class="bench-meta"><span>NO PYTHON REQUIRED</span><span>~25 MIN + DOWNLOAD</span><span>DGX SPARK</span></div></header>
+		<div class="workbench">
+			<aside class="guide-pane">
+				<p class="pane-label">Guide</p><h2>One screen. Four moves.</h2><p>You have confirmed the GPU responds. Keep this page beside your terminal while you create an isolated workspace and run a small model locally.</p>
+				<ol><li><a href="#c-setup"><span>01</span> Set up</a></li><li><a href="#c-lock"><span>02</span> Lock in</a></li><li><a href="#c-run"><span>03</span> Run local</a></li><li><a href="#c-change"><span>04</span> Change prompt</a></li></ol>
+				<div class="bench-note"><strong>Before you start</strong><p>Readiness lesson complete · internet connected · 6 GB free · no account or token</p></div>
+				<div class="bench-note glossary"><strong>Words in use</strong><p><u>Prompt</u> · <u>local model</u> · <u>inference</u> · <u>runtime</u></p></div>
+			</aside>
+			<main class="terminal-pane">
+				<div class="terminal-bar"><span></span><span></span><span></span><b>first-local-model — terminal</b></div>
+				<section id="c-setup"><p class="prompt-line"># 01 — Check the tool and enter your starter</p><pre><code>uv --version
+cd ~/ai-builders-path/first-local-model</code></pre><p class="inline-help">If <code>uv</code> is missing, use the lesson’s user-space installer. No <code>sudo</code>. The downloaded starter should contain three files.</p></section>
+				<section id="c-lock"><p class="prompt-line"># 02 — Reproduce the lesson environment</p><pre><code>uv sync --locked</code></pre><p class="output-line">✓ Python 3.12 · PyTorch 2.12.1 + CUDA 13.0 · Transformers 4.57.6</p><p class="inline-help">First setup takes time. Network error? Retry. Disk full? Make space. Version error? Restore the starter’s lock file.</p></section>
+				<section id="c-run"><p class="prompt-line"># 03 — Run the script unchanged</p><pre><code>uv run python run_model.py</code></pre><div class="terminal-output"><span>model</span> HuggingFaceTB/SmolLM2-360M-Instruct<br /><span>device</span> cuda:0 · NVIDIA GB10<br /><span>prompt</span> Why do leaves change colour?<br /><span>response</span> ...</div><div class="callout"><b>LOOK FOR →</b> <code>cuda:0</code> is the evidence of GPU inference. Exact response wording is not.</div></section>
+				<section id="c-change"><p class="prompt-line"># 04 — Edit one line, then run again</p><pre><code>PROMPT = "Explain in one short sentence why the Moon looks bright."
+
+uv run python run_model.py</code></pre><p class="output-line">✓ changed response · ✓ same cached model · ✓ cuda:0</p></section>
+				<section class="terminal-check"><p class="prompt-line"># CHECK YOUR MODEL OF THE MODEL</p><h2>Why doesn’t the second run download SmolLM2 again?</h2><details><summary>Reveal</summary><p>The model is cached on your Spark. Your isolated workspace controls the runtime; the Hugging Face cache stores the reusable model files.</p></details><h3>Try it</h3><p>Change <code>PROMPT</code> once more. Before you run it, predict which output lines will stay the same and which will change.</p><div class="save-line">SAVE THIS WORKSPACE <span>Next lesson: build from a working local model →</span></div></section>
+			</main>
+		</div>
+	</section>
+
+	{isPrototypeReview && (
+		<div class="prototype-switcher" role="group" aria-label="Prototype variant switcher">
+			<button type="button" data-direction="previous" aria-label="Previous variant">←</button>
+			<span>Walkthrough</span>
+			{['A', 'B', 'C'].map((variant) => <button type="button" data-select-variant={variant} aria-label={`Show variant ${variant}`}>{variant}</button>)}
+			<button type="button" data-direction="next" aria-label="Next variant">→</button>
+		</div>
+	)}
+</div>
+
+<script>
+	const variants = ['A', 'B', 'C'];
+	const root = document.querySelector('[data-prototype-root]');
+	if (root) {
+		const show = (requested) => {
+			const active = variants.includes(requested) ? requested : 'A';
+			root.querySelectorAll('[data-prototype-variant]').forEach((element) => {
+				element.hidden = element.getAttribute('data-prototype-variant') !== active;
+			});
+			root.querySelectorAll('[data-select-variant]').forEach((button) => {
+				button.toggleAttribute('aria-pressed', button.getAttribute('data-select-variant') === active);
+			});
+			const url = new URL(window.location.href);
+			url.searchParams.set('variant', active);
+			window.history.replaceState({}, '', url);
+		};
+		const current = () => new URL(window.location.href).searchParams.get('variant')?.toUpperCase() || 'A';
+		root.querySelectorAll('[data-select-variant]').forEach((button) => button.addEventListener('click', () => show(button.getAttribute('data-select-variant'))));
+		root.querySelectorAll('[data-direction]').forEach((button) => button.addEventListener('click', () => {
+			const offset = button.getAttribute('data-direction') === 'next' ? 1 : -1;
+			show(variants[(variants.indexOf(current()) + offset + variants.length) % variants.length]);
+		}));
+		document.addEventListener('keydown', (event) => {
+			const target = event.target;
+			if (!(event.key === 'ArrowLeft' || event.key === 'ArrowRight') || target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target?.isContentEditable) return;
+			const offset = event.key === 'ArrowRight' ? 1 : -1;
+			show(variants[(variants.indexOf(current()) + offset + variants.length) % variants.length]);
+		});
+		show(current());
+	}
+</script>
+
+<style>
+	:global(.content-panel:has(.prototype-shell)) { padding: 0; }
+	:global(.main-pane:has(.prototype-shell) .sl-container) { max-width: none; }
+	.prototype-shell { --ink: #17231e; --forest: #244e3a; --sage: #dce8dc; --paper: #faf8f1; color: var(--ink); }
+	.variant { min-height: 100vh; }
+	.eyebrow, .section-number, .milestone-tag, .pane-label { margin: 0; color: #4d7661; font-size: .74rem; font-weight: 850; letter-spacing: .13em; text-transform: uppercase; }
+	h1, h2, h3, p { max-width: none; }
+	.lesson-hero { padding: clamp(3rem, 8vw, 7rem) max(1.5rem, calc((100vw - 72rem) / 2)); background: linear-gradient(135deg, #f4efe3, #e3eee3); }
+	.lesson-hero h1, .mission-hero h1, .workbench-hero h1 { margin: .7rem 0 1.2rem; font: 500 clamp(3rem, 7vw, 6.2rem)/.96 Georgia, serif; letter-spacing: -.055em; }
+	.lede { max-width: 48rem; font-size: clamp(1.1rem, 2vw, 1.35rem); line-height: 1.6; }
+	.promise { max-width: 48rem; margin-top: 2rem; padding: 1rem 1.2rem; border-left: 3px solid var(--forest); background: rgba(255,255,255,.55); }
+	.calm-flow { max-width: 58rem; margin: auto; padding: 1rem 1.5rem 8rem; }
+	.calm-flow > section { padding: 4.5rem 0; border-bottom: 1px solid #ccd5cc; }
+	.calm-flow h2 { margin: .4rem 0 1.2rem; font: 500 clamp(2rem, 4vw, 3.2rem)/1.05 Georgia, serif; }
+	.calm-flow p { font-size: 1.05rem; line-height: 1.7; }
+	aside, .recovery { color: #425148; }
+	.calm-flow aside { margin: 2rem 0; padding: 1.25rem 1.4rem; border-radius: .4rem; background: #eef2e9; }
+	.command-stack { display: grid; gap: .75rem; margin: 2rem 0; }
+	.command { overflow: hidden; border: 1px solid #c7d0c7; border-radius: .45rem; background: white; }
+	.command span { display: block; padding: .55rem .9rem; color: #657168; font-size: .77rem; }
+	.command code, .edit-card code { display: block; padding: .9rem; background: #18231e; color: #ecf7ed; font-size: .9rem; }
+	.expected { margin: 2rem 0; padding: 1.2rem; border-radius: .5rem; background: #18231e; color: #dce8dc; }
+	.expected span { color: #a9cfb4; font-size: .75rem; text-transform: uppercase; }
+	.expected pre { margin: .8rem 0 0; padding: 0; border: 0; background: none; }
+	.edit-card { margin: 1.5rem 0; }
+	.finish-card { border-bottom: 0 !important; }
+	.checklist { display: grid; gap: .65rem; margin: 2rem 0; padding: 0; list-style: none; }
+	.checklist li::before { content: '□'; margin-right: .7rem; color: var(--forest); }
+
+	.variant-b { background: #f5f2e9; }
+	.mission-hero { display: flex; align-items: end; justify-content: space-between; gap: 2rem; padding: 4rem max(1.5rem, calc((100vw - 78rem) / 2)); background: #183d30; color: white; }
+	.mission-hero h1 { color: white; }
+	.mission-status { display: grid; min-width: 11rem; padding: 1rem; border: 1px solid #7ba18e; }
+	.mission-status span, .mission-status small { color: #b9d0c1; }
+	.mission-status strong { font-size: 2.3rem; }
+	.milestone-layout { display: grid; grid-template-columns: 15rem minmax(0, 1fr); max-width: 80rem; margin: auto; }
+	.rail { position: sticky; top: 0; height: 100vh; padding: 3rem 1.2rem; border-right: 1px solid #cfd6cd; }
+	.rail a { display: flex; gap: .8rem; padding: 1rem 0; color: var(--ink); text-decoration: none; }
+	.rail b { display: grid; width: 2rem; height: 2rem; place-items: center; border: 1px solid #789485; border-radius: 50%; }
+	.rail small { color: #67736c; }
+	.milestones { padding: 0 2rem 8rem; }
+	.milestones > section { max-width: 54rem; margin: auto; padding: 5rem 0; border-bottom: 1px solid #ccd5cc; }
+	.milestones h2 { margin: .5rem 0 1.5rem; font: 550 clamp(2rem, 4vw, 3.5rem)/1.05 Georgia, serif; }
+	.big-code { display: block; margin: 1.5rem 0; padding: 1.3rem; background: white; border: 1px solid #c7d0c7; }
+	.action-row { display: grid; grid-template-columns: 1fr minmax(17rem, 1.5fr); align-items: center; margin: .6rem 0; padding: 1rem; background: white; border: 1px solid #d2d8d0; }
+	.action-row small { display: block; color: #758078; }
+	.action-row code { padding: .7rem; background: #e7ede5; }
+	.action-row.primary { border: 2px solid var(--forest); }
+	.proof { margin: 1.5rem 0; padding: 1rem 1.2rem; border-left: 4px solid #d29342; background: #fff8e9; }
+	.proof span { display: block; color: #875d24; font-size: .74rem; font-weight: bold; text-transform: uppercase; }
+	.signal-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .7rem; margin: 1.5rem 0; }
+	.signal-grid div { padding: 1rem; background: #183d30; color: white; }
+	.signal-grid span { display: block; color: #a9c6b7; font-size: .7rem; }
+	.next { margin-top: 2rem; font-weight: 750; }
+
+	.variant-c { background: #0e1512; color: #dfe9e1; }
+	.workbench-hero { display: flex; align-items: end; justify-content: space-between; gap: 2rem; padding: 2.5rem max(1.5rem, calc((100vw - 88rem) / 2)); border-bottom: 1px solid #3a4941; }
+	.workbench-hero h1 { max-width: 50rem; margin-bottom: 0; color: #f4f5ed; font-family: var(--sl-font-system); font-size: clamp(2.7rem, 5vw, 5rem); font-weight: 700; }
+	.bench-meta { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: end; }
+	.bench-meta span { padding: .4rem .55rem; border: 1px solid #53625a; color: #a9b7af; font: .67rem ui-monospace, monospace; }
+	.workbench { display: grid; grid-template-columns: minmax(18rem, 25rem) minmax(0, 1fr); max-width: 90rem; margin: auto; }
+	.guide-pane { position: sticky; top: 0; align-self: start; height: 100vh; padding: 3rem 2rem; border-right: 1px solid #334039; background: #141e1a; }
+	.guide-pane h2 { margin: .5rem 0 1rem; color: white; font-size: 1.8rem; }
+	.guide-pane ol { margin: 2.5rem 0; padding: 0; list-style: none; }
+	.guide-pane li a { display: flex; gap: 1rem; padding: .75rem 0; border-bottom: 1px solid #2d3933; color: #dfe9e1; text-decoration: none; }
+	.guide-pane li span { color: #78bf92; font-family: monospace; }
+	.bench-note { margin-top: 1rem; padding: 1rem; border: 1px solid #34483e; color: #aebbb4; font-size: .86rem; }
+	.bench-note p { margin-bottom: 0; }
+	.terminal-pane { min-width: 0; background: #101713; }
+	.terminal-bar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: .4rem; padding: .8rem 1.2rem; border-bottom: 1px solid #334039; background: #1b2520; }
+	.terminal-bar span { width: .65rem; height: .65rem; border-radius: 50%; background: #607168; }
+	.terminal-bar b { margin-left: .5rem; color: #8f9d95; font: .75rem monospace; }
+	.terminal-pane section { max-width: 58rem; padding: 4rem clamp(1.4rem, 5vw, 5rem); border-bottom: 1px solid #29362f; }
+	.prompt-line { color: #78bf92; font-family: monospace; }
+	.terminal-pane pre { margin: 1.3rem 0; padding: 1.3rem; border: 1px solid #35463d; background: #080d0b; color: #eef7ef; }
+	.inline-help { color: #9eaaa3; }
+	.output-line { padding: .8rem 1rem; border-left: 2px solid #78bf92; color: #b9d9c3; background: #18241e; }
+	.terminal-output { padding: 1.3rem; background: #080d0b; font-family: monospace; line-height: 1.8; }
+	.terminal-output span { display: inline-block; width: 5.5rem; color: #78bf92; }
+	.callout { margin-top: 1rem; padding: 1rem; border: 1px solid #ad8146; color: #edc98f; }
+	.terminal-check h2 { color: white; font-family: var(--sl-font-system); font-size: 1.8rem; }
+	.save-line { display: flex; justify-content: space-between; gap: 1rem; margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #4b5a52; color: #78bf92; font: .75rem monospace; }
+
+	.prototype-switcher { position: fixed; z-index: 20; right: 1rem; bottom: 1rem; display: flex; align-items: center; gap: .35rem; padding: .5rem; border: 1px solid #aeb8ae; border-radius: 999px; box-shadow: 0 8px 30px #0003; background: #fffdf7; color: #26342d; font: 700 .78rem var(--sl-font-system); }
+	.prototype-switcher span { padding: 0 .4rem; }
+	.prototype-switcher button { width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
+	.prototype-switcher button:hover, .prototype-switcher button[aria-pressed] { background: #254f3b; color: white; }
+	@media (max-width: 760px) {
+		.mission-hero, .workbench-hero { align-items: start; flex-direction: column; }
+		.milestone-layout, .workbench { display: block; }
+		.rail, .guide-pane { position: static; width: auto; height: auto; border-right: 0; border-bottom: 1px solid #ccd5cc; }
+		.rail { display: flex; overflow-x: auto; padding: 1rem; }
+		.rail a { min-width: 9rem; }
+		.action-row, .signal-grid { grid-template-columns: 1fr; }
+		.prototype-switcher { right: 50%; transform: translateX(50%); }
+	}
+</style>
