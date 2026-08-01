@@ -5,11 +5,15 @@
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
+    "prebuild": "npm run check:content",
     "build": "astro build",
-		"preview": "astro preview",
-		"astro": "astro",
-		"check:dgx-spark-glossary": "node scripts/check-dgx-spark-glossary.mjs",
-		"check:glossary-navigation": "node scripts/check-glossary-navigation.mjs"
+    "preview": "astro preview",
+    "astro": "astro",
+    "check:dgx-spark-glossary": "node scripts/check-dgx-spark-glossary.mjs",
+    "check:glossary-navigation": "node scripts/check-glossary-navigation.mjs",
+    "check:first-local-model": "node scripts/check-first-local-model.mjs && node scripts/build-first-local-model-starter.mjs --check",
+    "check:content": "npm run check:dgx-spark-glossary && npm run check:glossary-navigation && npm run check:first-local-model",
+    "build:first-local-model-starter": "node scripts/build-first-local-model-starter.mjs"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.41.6",

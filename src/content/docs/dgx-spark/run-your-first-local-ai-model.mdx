@@ -1,0 +1,205 @@
+---
+title: Run your first local AI model
+description: Create a reusable workspace, run a small model on your DGX Spark GPU, and change its prompt.
+kind: lesson
+duration: 20–30 minutes, plus first-time downloads
+goals: [Create an isolated reusable model workspace, run a local AI model on the DGX Spark GPU, change a prompt and observe a different response]
+prerequisites: [A DGX Spark that has passed the readiness lesson, An internet connection for the first setup, At least 6 GB of free storage]
+---
+
+import QuickCheck from '../../../components/lesson/QuickCheck.astro';
+import Practice from '../../../components/lesson/Practice.astro';
+import NextStep from '../../../components/lesson/NextStep.astro';
+import Term from '../../../components/lesson/Term.astro';
+
+## Why this matters
+
+Your Spark’s GPU is ready. Now you can use it for the thing it was built to do: run an
+AI model on the computer in front of you.
+
+A <Term id="local-model">local model</Term> keeps its files and calculations on your
+Spark rather than asking a remote AI service to produce every answer. In this lesson,
+you will create one safe workspace, run a small local model, and then make its response
+change by changing one line of text.
+
+You do not need to know Python. The code is provided, and the one line you will change
+is clearly marked.
+
+## What you’ll do
+
+Download a small starter project, let it create its own isolated software environment,
+and run `SmolLM2-360M-Instruct` on the NVIDIA GPU. You will see which GPU and device ran
+the model, ask the model a first question, then change the question and run it again.
+
+The hands-on work takes about 20–30 minutes. First-time downloads take additional time
+and depend on your internet connection: the software environment uses about 4.6 GB,
+and the model adds about 700 MB to the Spark’s shared model cache.
+
+## Before you begin
+
+You should have completed [Check that your DGX Spark is ready](../check-that-your-spark-is-ready/)
+and seen its NVIDIA GPU status table. Keep the Spark connected to the internet and make
+sure it has at least 6 GB of free storage.
+
+You will not need an account, an access token, `sudo`, or changes to the NVIDIA driver
+or system CUDA software.
+
+## Learn it
+
+A <Term id="model-runtime">model runtime</Term> is the software that loads a model and
+performs its calculations. This lesson keeps that software inside a project-local
+`.venv` folder. It does not replace your Spark’s system software or affect another
+project’s environment.
+
+A <Term id="prompt">prompt</Term> is the instruction you give a model. The model uses
+that new input to perform <Term id="inference">inference</Term>: producing an answer
+from what it has already learned.
+
+## Guided steps
+
+### 1. Download the starter project
+
+[Download the first-local-model starter ZIP](../../downloads/first-local-model.zip).
+
+The ZIP contains three files:
+
+- `pyproject.toml` describes the exact direct software dependencies.
+- `uv.lock` records the complete tested dependency set.
+- `run_model.py` is the provided model script.
+
+Open Terminal and make a home for the learning path:
+
+```bash
+mkdir -p ~/ai-builders-path
+```
+
+Extract the downloaded starter into it:
+
+```bash
+unzip ~/Downloads/first-local-model.zip -d ~/ai-builders-path
+```
+
+Then enter the new workspace and check its files:
+
+```bash
+cd ~/ai-builders-path/first-local-model
+ls
+```
+
+You should see `pyproject.toml`, `uv.lock`, and `run_model.py`. Keep this workspace when
+the lesson is over; later lessons can build on it.
+
+If `unzip` says the file does not exist, look in the Downloads folder for the ZIP’s
+actual name. A browser may add a number if the same file was downloaded more than once.
+
+### 2. Make sure `uv` is available
+
+`uv` creates the isolated environment and installs exactly what the lock file records.
+Check whether it is already available:
+
+```bash
+uv --version
+```
+
+If you see a version, continue to the next step. This project accepts `uv` versions
+from 0.9 up to, but not including, 0.13.
+
+If the command is not found, use the official installer for the tested `uv` release:
+
+```bash
+curl -LsSf https://astral.sh/uv/0.12.1/install.sh | sh
+source "$HOME/.local/bin/env"
+uv --version
+```
+
+This installs `uv` for your account. It does not use `sudo` or change system packages.
+If the download fails, check the network connection and run the same installer command
+again. Do not substitute a system-wide installation command.
+
+### 3. Create the locked environment
+
+From `~/ai-builders-path/first-local-model`, run:
+
+```bash
+uv sync --locked
+```
+
+`uv` creates `.venv` inside this workspace, obtains Python 3.12 if the project needs
+it, and installs the exact tested <Term id="model-runtime">model runtime</Term>. The
+first sync downloads several gigabytes, so a quiet terminal does not necessarily mean
+it has stopped.
+
+You are ready when the command finishes and the terminal prompt returns without an
+error. Later recreations can reuse files from `uv`’s cache.
+
+If the sync reports that storage is full, free enough space to leave at least 6 GB
+available and retry. If it reports a network error, restore the connection and retry
+the same command. If it reports that the lock file needs to change, restore the three
+original starter files rather than running `uv lock` or changing package versions.
+
+### 4. Ask the model its first question
+
+Run the provided script without editing it yet:
+
+```bash
+uv run python run_model.py
+```
+
+On this first run, the model downloads about 700 MB into the standard Hugging Face
+cache. Progress bars may pause or move unevenly. When the download and startup finish,
+the important output will look like this:
+
+```text
+Using GPU: NVIDIA GB10
+Model device: cuda:0
+Prompt: Explain in one short sentence why leaves look green.
+Response: Leaves appear green because ...
+```
+
+The exact response wording may differ. `Using GPU: NVIDIA GB10` and
+`Model device: cuda:0` are the proof that the model ran locally on the Spark’s NVIDIA
+GPU. A natural-language response by itself does not prove where the calculations ran.
+
+If the script says CUDA is unavailable, stop and return to the readiness lesson. Do
+not install a different driver or CUDA toolkit. If model files fail to download, keep
+the workspace, restore the network connection, and run the same command again; the
+cache can retain files that finished successfully.
+
+### 5. Change the prompt
+
+Open `run_model.py` in the Spark’s text editor. Near the top, find the line beginning
+with `PROMPT =`. Change only the words between the quotation marks so the line reads:
+
+```python
+PROMPT = "Explain in one short sentence why the Moon looks bright."
+```
+
+Save the file, return to Terminal, and run the same command:
+
+```bash
+uv run python run_model.py
+```
+
+You should see the Moon prompt and a different response. The model should start without
+downloading its files again because both runs use the same exact model revision from
+the shared cache.
+
+Once the environment and model are cached, later runs can also work without an internet
+connection. You do not need to disconnect or enable an offline mode for this lesson.
+
+If the script no longer starts after editing, compare the `PROMPT =` line carefully:
+keep both quotation marks and do not change the surrounding code. If more than that line
+changed, extract a fresh copy of `run_model.py` from the starter ZIP and try again.
+
+<QuickCheck question="Which output proves that the model performed inference on the Spark’s GPU?" answers={["The `Using GPU: NVIDIA GB10` and `Model device: cuda:0` lines.", "The natural-language response on its own."]} explanation="The GPU and device lines identify where the model ran. A response alone could have come from either a local model or a remote service." />
+
+<Practice task="Change only `PROMPT` to ask one short question of your own, save the file, and run `uv run python run_model.py` again." observation="Your prompt and response change, the device remains `cuda:0`, and the model files do not download again." reflection="Which parts of this reusable workspace stay the same when the prompt changes?" />
+
+## You ran your first local model
+
+- I created a reusable, isolated workspace.
+- I saw `NVIDIA GB10` and `cuda:0` prove that the model used the GPU.
+- I changed the prompt and saw a different response.
+- I kept the workspace and its caches for later lessons.
+
+<NextStep href="/" reason="Keep `~/ai-builders-path/first-local-model` in place. A later lesson can build on the model and runtime you have already downloaded." />

@@ -14,6 +14,8 @@ Run these commands from the repository root:
 | `npm run dev` | Start the local site at `http://localhost:4321`. |
 | `npm run build` | Produce the static production site in `dist/`. |
 | `npm run preview` | Preview the production build locally. |
+| `npm run check:content` | Check lesson, glossary, and downloadable-starter contracts. |
+| `npm run build:first-local-model-starter` | Rebuild the learner ZIP from its readable source files. |
 
 ## Content
 
@@ -28,4 +30,10 @@ Wayfinder map before detailed course content is added.
 - `src/content.config.ts` — content collection schema.
 - `src/assets/` — build-time assets used by site content and components.
 - `public/` — static files served unchanged.
+- `starter-projects/` — readable sources for downloadable learner projects.
 - `astro.config.mjs` — Astro and Starlight configuration.
+
+The first-local-model download is generated deterministically from
+`starter-projects/first-local-model/`. After changing those sources, rebuild the ZIP;
+the production build fails if the archive has drifted. Dependency or model revisions
+must be revalidated on DGX Spark hardware before updating the starter and its lock file.

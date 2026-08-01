@@ -21,8 +21,11 @@ export default defineConfig({
 					items: [{ label: 'Start Here', link: '/start-here/' }],
 				},
 				{
-					label: 'Your first DGX Spark lesson',
-					items: [{ label: 'Check that your DGX Spark is ready', link: '/dgx-spark/check-that-your-spark-is-ready/' }],
+					label: 'Build locally on your DGX Spark',
+					items: [
+						{ label: 'Check that your DGX Spark is ready', link: '/dgx-spark/check-that-your-spark-is-ready/' },
+						{ label: 'Run your first local AI model', link: '/dgx-spark/run-your-first-local-ai-model/' },
+					],
 				},
 				{
 					label: 'Glossary',

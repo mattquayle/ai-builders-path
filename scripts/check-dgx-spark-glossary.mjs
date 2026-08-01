@@ -1,10 +1,21 @@
 import { existsSync, readFileSync } from 'node:fs';
 
-const lessonPath = 'src/content/docs/dgx-spark/check-that-your-spark-is-ready.mdx';
-const requiredTerms = ['terminal', 'operating-system', 'nvidia-driver', 'gpu', 'ssh'];
-const lesson = readFileSync(lessonPath, 'utf8');
+const lessons = [
+	{
+		path: 'src/content/docs/dgx-spark/check-that-your-spark-is-ready.mdx',
+		terms: ['terminal', 'operating-system', 'nvidia-driver', 'gpu', 'ssh'],
+	},
+	{
+		path: 'src/content/docs/dgx-spark/run-your-first-local-ai-model.mdx',
+		terms: ['local-model', 'model-runtime', 'prompt', 'inference'],
+	},
+];
 
-const missingLinks = requiredTerms.filter((id) => !lesson.includes(`<Term id="${id}">`));
+const missingLinks = lessons.flatMap(({ path, terms }) => {
+	const lesson = readFileSync(path, 'utf8');
+	return terms.filter((id) => !lesson.includes(`<Term id="${id}">`)).map((id) => `${path}: ${id}`);
+});
+const requiredTerms = [...new Set(lessons.flatMap(({ terms }) => terms))];
 const missingEntries = requiredTerms.filter((id) => !existsSync(`src/content/docs/glossary/${id}.mdx`));
 
 if (missingLinks.length || missingEntries.length) {
