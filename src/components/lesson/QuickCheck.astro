@@ -1,0 +1,4 @@
+---
+const { question, answers, explanation } = Astro.props;
+---
+<section class="block"><h2>Quick Check</h2><p>{question}</p><ul>{answers.map((answer) => <li>{answer}</li>)}</ul><details><summary>Reveal the explanation</summary><p>{explanation}</p></details></section>

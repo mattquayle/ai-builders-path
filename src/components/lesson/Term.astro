@@ -1,0 +1,26 @@
+---
+import { getEntry } from 'astro:content';
+
+const { id } = Astro.props;
+const entry = await getEntry('docs', `glossary/${id}`);
+if (!entry?.data.definition) throw new Error(`Missing glossary entry for term: ${id}`);
+const dialogId = `term-${id}`;
+---
+
+<button class="term" type="button" aria-haspopup="dialog" aria-controls={dialogId} data-term={dialogId}><slot /></button>
+<dialog id={dialogId} aria-labelledby={`${dialogId}-title`}>
+	<button class="close" type="button" aria-label="Close definition" data-close={dialogId}>×</button>
+	<p class="label">Glossary</p>
+	<h2 id={`${dialogId}-title`}>{entry.data.term}</h2>
+	<p>{entry.data.definition}</p>
+	<a href={`/glossary/${id}/`}>Open the full glossary entry</a>
+</dialog>
+<script>
+	document.querySelectorAll('[data-term]').forEach((button) => button.addEventListener('click', () => document.getElementById(button.dataset.term)?.showModal()));
+	document.querySelectorAll('[data-close]').forEach((button) => button.addEventListener('click', () => document.getElementById(button.dataset.close)?.close()));
+</script>
+<style>
+	.term { padding: 0; border: 0; border-bottom: 1px dotted currentColor; background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+	dialog { max-width: 32rem; border: 0; border-radius: .75rem; padding: 2rem; box-shadow: 0 1rem 4rem #0004; } dialog::backdrop { background: #12251c88; }
+	.label { color: #397151; font-size: .75rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }.close { float: right; border: 0; background: none; font-size: 1.5rem; cursor: pointer; }
+</style>
