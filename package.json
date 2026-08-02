@@ -12,7 +12,8 @@
     "check:dgx-spark-glossary": "node scripts/check-dgx-spark-glossary.mjs",
     "check:glossary-navigation": "node scripts/check-glossary-navigation.mjs",
     "check:first-local-model": "node scripts/check-first-local-model.mjs && node scripts/build-first-local-model-starter.mjs --check",
-    "check:content": "npm run check:dgx-spark-glossary && npm run check:glossary-navigation && npm run check:first-local-model",
+    "check:terminal-chatbot": "node scripts/check-terminal-chatbot.mjs",
+    "check:content": "npm run check:dgx-spark-glossary && npm run check:glossary-navigation && npm run check:first-local-model && npm run check:terminal-chatbot",
     "build:first-local-model-starter": "node scripts/build-first-local-model-starter.mjs"
   },
   "dependencies": {

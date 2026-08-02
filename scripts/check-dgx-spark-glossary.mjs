@@ -9,6 +9,10 @@ const lessons = [
 		path: 'src/content/docs/dgx-spark/run-your-first-local-ai-model.mdx',
 		terms: ['local-model', 'model-runtime', 'prompt', 'inference'],
 	},
+	{
+		path: 'src/content/docs/dgx-spark/build-a-local-chatbot-with-conversation-history.mdx',
+		terms: ['message-role', 'conversation-history', 'token', 'context-window'],
+	},
 ];
 
 const missingLinks = lessons.flatMap(({ path, terms }) => {
