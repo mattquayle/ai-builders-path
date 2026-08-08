@@ -137,17 +137,35 @@ def stream_reply(messages):
         "max_new_tokens": MAX_NEW_TOKENS,
         "streamer": streamer,
     }
-    worker = Thread(target=model.generate, kwargs=generation_kwargs)
+    generation_errors = []
+
+    def generate():
+        try:
+            model.generate(**generation_kwargs)
+        except BaseException as error:
+            generation_errors.append(error)
+            streamer.end()
+
+    worker = Thread(target=generate)
     worker.start()
 
     fragments = []
     print("Assistant: ", end="", flush=True)
-    for fragment in streamer:
-        fragments.append(fragment)
-        print(fragment, end="", flush=True)
-    print()
-    worker.join()
-    return "".join(fragments)
+    try:
+        for fragment in streamer:
+            fragments.append(fragment)
+            print(fragment, end="", flush=True)
+    finally:
+        print()
+        worker.join()
+
+    if generation_errors:
+        raise RuntimeError(
+            "Reply generation failed; conversation history was not changed."
+        ) from generation_errors[0]
+
+    reply = "".join(fragments)
+    return reply
 ```
 
 The prompt still moves to `cuda:0`. `skip_prompt=True` prevents the stream from
@@ -156,8 +174,11 @@ control tokens. Passing `flush=True` asks the terminal to show each printed frag
 without waiting for its normal output buffer.
 
 The worker receives the same tokenized inputs and `MAX_NEW_TOKENS` limit as before,
-plus the streamer. The main flow starts that worker, consumes every fragment, and joins
-the worker before returning the same text that was displayed.
+plus the streamer. The main flow starts that worker and consumes every fragment. The
+`finally` block joins the worker even if display is interrupted. If generation fails,
+the nested helper ends the stream so the main flow can stop waiting, then the error is
+raised before a reply can be returned or saved. After successful worker completion,
+the fragments are joined into the same text that was displayed.
 
 ### 4. Use the assembled streamed reply
 
@@ -199,6 +220,27 @@ and fragment boundaries can differ, but startup should still report the NVIDIA G
 Ask a follow-up question, enter `/quit`, and start `streaming_chat.py` again. The script
 continues to use the inherited `conversation.json`; the streamed reply is represented
 there as one complete assistant message, not as separate fragments.
+
+### 6. Verify restart and reset behavior
+
+After a streamed reply completes, enter `/quit` and restart the script:
+
+```bash
+uv run python streaming_chat.py
+```
+
+The startup message should report the restored number of complete exchanges. Ask about
+the previous reply and confirm the conversation continues from it exactly once. The
+model remembers nothing between runs: the application restored one complete assistant
+message from `conversation.json` and included it in the next prompt.
+
+Now enter `/reset`, then `/quit`, and restart again. You should not see a restoration
+message, and asking about the cleared exchange should not recover it. Reset retains the
+system prompt in memory while removing both the saved and temporary history files.
+
+These observations demonstrate the transaction boundary. Streamed text may be visible
+before generation finishes, but `next_messages` is not appended, atomically saved, or
+committed to `messages` until `stream_reply` returns a complete successful reply.
 
 <QuickCheck question="Why does `model.generate()` run in a worker thread?" answers={["So the main flow can consume and display streamer fragments while generation is still running.", "So the model can generate on more than one GPU.", "So every fragment can be saved from a separate thread."]} explanation="Generation is blocking. Moving that call to one worker leaves the main flow free to iterate over `TextIteratorStreamer` and print decoded text as it becomes available." />
 
@@ -363,17 +405,35 @@ def stream_reply(messages):
         "max_new_tokens": MAX_NEW_TOKENS,
         "streamer": streamer,
     }
-    worker = Thread(target=model.generate, kwargs=generation_kwargs)
+    generation_errors = []
+
+    def generate():
+        try:
+            model.generate(**generation_kwargs)
+        except BaseException as error:
+            generation_errors.append(error)
+            streamer.end()
+
+    worker = Thread(target=generate)
     worker.start()
 
     fragments = []
     print("Assistant: ", end="", flush=True)
-    for fragment in streamer:
-        fragments.append(fragment)
-        print(fragment, end="", flush=True)
-    print()
-    worker.join()
-    return "".join(fragments)
+    try:
+        for fragment in streamer:
+            fragments.append(fragment)
+            print(fragment, end="", flush=True)
+    finally:
+        print()
+        worker.join()
+
+    if generation_errors:
+        raise RuntimeError(
+            "Reply generation failed; conversation history was not changed."
+        ) from generation_errors[0]
+
+    reply = "".join(fragments)
+    return reply
 
 
 print("Chat ready. Type /reset to clear the conversation or /quit to exit.")
@@ -447,10 +507,32 @@ options affect displayed text; they do not change the model input or saved histo
 Remove the old `print(f"Assistant: {reply}")` from the input loop. `stream_reply`
 already prints the prefix and streamed fragments before returning the assembled text.
 
+### Generation fails after part of a reply appears
+
+The terminal can show fragments that were produced before the failure, but the script
+raises `Reply generation failed; conversation history was not changed.` before it
+appends or saves that partial reply. Leave `conversation.json` in place: it still holds
+the previous valid complete exchanges. Fix the underlying cache or runtime problem,
+restart the script, and try the turn again. Do not copy partial terminal text into the
+saved file.
+
+### Saved state is malformed or incomplete
+
+Startup stops before CUDA and model loading and reports that the saved file was not
+changed. Move `conversation.json` aside for inspection, then restart with a new history.
+Do not repair it while the chatbot is running or overwrite it with a partial exchange.
+
 ### The environment or model cache is missing
 
 Restore the internet connection and run `uv sync --locked`, followed by
 `uv run python streaming_chat.py`. Do not change the lock file or dependency versions.
+
+### The model uses different wording than expected
+
+Compare behavior rather than exact prose. The pinned deterministic settings make the
+same prompt and history repeatable in the same retained environment, but a different
+conversation history changes the formatted prompt and can change the reply. Fragment
+boundaries can also vary without changing the final assembled assistant message.
 
 ## You streamed a local chatbot reply
 

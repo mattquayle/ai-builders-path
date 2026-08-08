@@ -149,17 +149,35 @@ def stream_reply(messages):
         "max_new_tokens": MAX_NEW_TOKENS,
         "streamer": streamer,
     }
-    worker = Thread(target=model.generate, kwargs=generation_kwargs)
+    generation_errors = []
+
+    def generate():
+        try:
+            model.generate(**generation_kwargs)
+        except BaseException as error:
+            generation_errors.append(error)
+            streamer.end()
+
+    worker = Thread(target=generate)
     worker.start()
 
     fragments = []
     print("Assistant: ", end="", flush=True)
-    for fragment in streamer:
-        fragments.append(fragment)
-        print(fragment, end="", flush=True)
-    print()
-    worker.join()
-    return "".join(fragments)
+    try:
+        for fragment in streamer:
+            fragments.append(fragment)
+            print(fragment, end="", flush=True)
+    finally:
+        print()
+        worker.join()
+
+    if generation_errors:
+        raise RuntimeError(
+            "Reply generation failed; conversation history was not changed."
+        ) from generation_errors[0]
+
+    reply = "".join(fragments)
+    return reply
 
 
 print("Chat ready. Type /reset to clear the conversation or /quit to exit.")
