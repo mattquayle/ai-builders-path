@@ -46,7 +46,7 @@ const requiredLessonFragments = [
 	'<Practice',
 	'## Compare your complete file',
 	'## Troubleshooting',
-	'<NextStep href="/"',
+	'<NextStep href="../stream-a-local-chatbot-reply/"',
 ];
 const requiredReferenceFragments = [
 	'import json',
@@ -109,7 +109,7 @@ if (chatbotIndex < 0 || persistenceIndex < 0 || persistenceIndex < chatbotIndex)
 if (!previousLesson.includes('<NextStep href="../save-and-resume-a-conversation/"')) {
 	missing.push('previous lesson: persistence NextStep');
 }
-if (!lesson.includes('<NextStep href="/"')) missing.push('lesson: root endpoint NextStep');
+if (!lesson.includes('<NextStep href="../stream-a-local-chatbot-reply/"')) missing.push('lesson: streaming continuation NextStep');
 if (!startHere.includes('quit, restart, and resume the conversation')) missing.push('Start Here: persistent conversation path description');
 
 const appendIndex = reference.indexOf('next_messages.append({"role": "assistant", "content": reply})');

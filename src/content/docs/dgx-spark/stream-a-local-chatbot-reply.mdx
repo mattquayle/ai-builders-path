@@ -19,6 +19,7 @@ prerequisites:
 import QuickCheck from '../../../components/lesson/QuickCheck.astro';
 import Practice from '../../../components/lesson/Practice.astro';
 import NextStep from '../../../components/lesson/NextStep.astro';
+import Term from '../../../components/lesson/Term.astro';
 
 ## Why this matters
 
@@ -26,7 +27,8 @@ Your persistent chatbot currently waits for `model.generate()` to finish before 
 prints anything. Even a short wait can make an application feel unresponsive because
 the terminal gives no sign that a reply is underway.
 
-In this Lesson you will display decoded text as generation makes it available. The
+In this Lesson you will add <Term id="streaming">streaming</Term>: the application will
+make decoded reply text visible incrementally as generation makes it available. The
 model, prompt, deterministic settings, GPU device, bounded history, and persistence
 format stay the same. Only the delivery of a successful reply changes.
 

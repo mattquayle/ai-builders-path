@@ -17,6 +17,10 @@ const lessons = [
 		path: 'src/content/docs/dgx-spark/save-and-resume-a-conversation.mdx',
 		terms: ['conversation-history', 'persistence'],
 	},
+	{
+		path: 'src/content/docs/dgx-spark/stream-a-local-chatbot-reply.mdx',
+		terms: ['streaming'],
+	},
 ];
 
 const missingLinks = lessons.flatMap(({ path, terms }) => {
