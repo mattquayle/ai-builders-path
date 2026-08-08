@@ -1,0 +1,465 @@
+---
+title: Stream a local chatbot reply
+description: Display a local chatbot reply incrementally while generation runs, then keep the complete reply as one persistent assistant message.
+kind: lesson
+duration: 30–45 minutes
+goals:
+  - Explain the difference between generating a reply and displaying it
+  - Stream decoded reply fragments in the terminal with TextIteratorStreamer
+  - Run model generation in one standard-library worker thread
+  - Assemble streamed fragments into one complete assistant reply
+  - Preserve the persistent chatbot as an unchanged recovery baseline
+prerequisites:
+  - Completion of Save and resume a conversation
+  - The retained first-local-model workspace with persistent_chat.py, its locked environment, cached model, and valid conversation state
+  - Basic Python including functions, lists, dictionaries, loops, imports, and function arguments
+  - An internet connection is not required when the locked environment and model remain cached
+---
+
+import QuickCheck from '../../../components/lesson/QuickCheck.astro';
+import Practice from '../../../components/lesson/Practice.astro';
+import NextStep from '../../../components/lesson/NextStep.astro';
+
+## Why this matters
+
+Your persistent chatbot currently waits for `model.generate()` to finish before it
+prints anything. Even a short wait can make an application feel unresponsive because
+the terminal gives no sign that a reply is underway.
+
+In this Lesson you will display decoded text as generation makes it available. The
+model, prompt, deterministic settings, GPU device, bounded history, and persistence
+format stay the same. Only the delivery of a successful reply changes.
+
+## What you'll do
+
+You will preserve `persistent_chat.py`, copy it to `streaming_chat.py`, and replace the
+blocking `generate_reply` helper with `stream_reply`. The new helper uses
+`TextIteratorStreamer` and one standard-library `Thread`: generation runs in the worker
+while the main flow consumes and prints text fragments.
+
+The work should take 30–45 minutes. It does not add a package or change the model,
+revision, CUDA device, generation settings, context limits, or saved JSON shape.
+
+## Before you begin
+
+Open Terminal and return to the retained workspace:
+
+```bash
+cd ~/ai-builders-path/first-local-model
+```
+
+Make sure the persistent chatbot from the previous Lesson still runs:
+
+```bash
+uv run python persistent_chat.py
+```
+
+Continue when you see `Using GPU: NVIDIA GB10`, `Model device: cuda:0`, and the `You:`
+prompt. If a saved conversation exists, it may also report restored exchanges. Enter
+`/quit`. If this baseline fails, return to
+[Save and resume a conversation](../save-and-resume-a-conversation/) before changing
+anything.
+
+## Learn it
+
+For this application, generation and display are separate jobs. `model.generate()` calculates output tokens.
+The tokenizer turns those tokens into text, and the application decides when that text
+becomes visible. The previous helper waited for all output tokens, decoded the complete
+result, returned it, and printed it afterward.
+
+`TextIteratorStreamer` connects those jobs. The generation call sends output through
+the streamer. Iterating over the streamer yields decoded text fragments as they become
+available. A fragment is not guaranteed to be one token or one word; the tokenizer may
+buffer text until it can decode a useful piece.
+
+Generation must run in a worker because `model.generate()` is blocking. If the main
+flow called it directly, that same flow could not iterate over the streamer until the
+reply was already complete. One worker thread performs generation while the main flow
+prints fragments immediately and collects them. Joining the worker confirms generation
+has ended before the helper returns the assembled reply.
+
+Streaming changes when text is displayed, not what the model remembers. The complete
+reply is still joined into one string, appended as one assistant message, atomically
+saved with its user message, and then committed to the in-memory history.
+
+## Guided steps
+
+### 1. Preserve the working persistent chatbot
+
+Copy the known-working script rather than editing it in place:
+
+```bash
+cp persistent_chat.py streaming_chat.py
+```
+
+Open `streaming_chat.py` in your editor. Keep `persistent_chat.py` unchanged as your
+recovery baseline.
+
+### 2. Import the streamer and worker thread
+
+Add the standard-library thread import after the `Path` import:
+
+```python
+from threading import Thread
+```
+
+Then add `TextIteratorStreamer` to the existing Transformers import:
+
+```python
+from transformers import AutoModelForCausalLM, AutoTokenizer, TextIteratorStreamer
+```
+
+`Thread` is already included with Python. `TextIteratorStreamer` comes from the pinned
+Transformers package in the retained locked environment, so no dependency changes are
+needed.
+
+### 3. Replace blocking generation with streaming generation
+
+Remove the complete `generate_reply` function and put this helper in the same place:
+
+```python
+def stream_reply(messages):
+    """Display generated text incrementally and return the complete reply."""
+    inputs = tokenizer.apply_chat_template(
+        messages,
+        add_generation_prompt=True,
+        tokenize=True,
+        return_dict=True,
+        return_tensors="pt",
+    ).to(device)
+    streamer = TextIteratorStreamer(
+        tokenizer,
+        skip_prompt=True,
+        skip_special_tokens=True,
+    )
+    generation_kwargs = {
+        **inputs,
+        "max_new_tokens": MAX_NEW_TOKENS,
+        "streamer": streamer,
+    }
+    worker = Thread(target=model.generate, kwargs=generation_kwargs)
+    worker.start()
+
+    fragments = []
+    print("Assistant: ", end="", flush=True)
+    for fragment in streamer:
+        fragments.append(fragment)
+        print(fragment, end="", flush=True)
+    print()
+    worker.join()
+    return "".join(fragments)
+```
+
+The prompt still moves to `cuda:0`. `skip_prompt=True` prevents the stream from
+repeating the formatted conversation, and `skip_special_tokens=True` hides model
+control tokens. Passing `flush=True` asks the terminal to show each printed fragment
+without waiting for its normal output buffer.
+
+The worker receives the same tokenized inputs and `MAX_NEW_TOKENS` limit as before,
+plus the streamer. The main flow starts that worker, consumes every fragment, and joins
+the worker before returning the same text that was displayed.
+
+### 4. Use the assembled streamed reply
+
+Near the end of the input loop, replace the call to `generate_reply` and its later
+assistant print with this block:
+
+```python
+reply = stream_reply(next_messages)
+next_messages.append({"role": "assistant", "content": reply})
+save_history(next_messages)
+messages = next_messages
+```
+
+Do not add another `print(f"Assistant: {reply}")`. The helper has already displayed
+the prefix and each fragment. Printing the assembled reply again would duplicate it.
+
+The persistence boundary remains after generation: only the complete returned reply is
+appended, saved, and committed to memory.
+
+### 5. Observe a reply while it is generated
+
+Run the new script:
+
+```bash
+uv run python streaming_chat.py
+```
+
+Enter a prompt that encourages a reply long enough to observe:
+
+```text
+You: Give me a numbered list of five short ways to make a command-line AI assistant easier to use.
+```
+
+Look at the `Assistant:` line while generation is active. Text should become visible in
+multiple increments rather than appearing only as one completed block. The exact words
+and fragment boundaries can differ, but startup should still report the NVIDIA GB10 and
+`Model device: cuda:0`.
+
+Ask a follow-up question, enter `/quit`, and start `streaming_chat.py` again. The script
+continues to use the inherited `conversation.json`; the streamed reply is represented
+there as one complete assistant message, not as separate fragments.
+
+<QuickCheck question="Why does `model.generate()` run in a worker thread?" answers={["So the main flow can consume and display streamer fragments while generation is still running.", "So the model can generate on more than one GPU.", "So every fragment can be saved from a separate thread."]} explanation="Generation is blocking. Moving that call to one worker leaves the main flow free to iterate over `TextIteratorStreamer` and print decoded text as it becomes available." />
+
+<QuickCheck question="What does `stream_reply` return after displaying the fragments?" answers={["One complete string assembled from all streamed fragments.", "A list of model tokens that replaces conversation history.", "The worker thread itself."]} explanation="The helper displays each fragment immediately but also collects and joins the fragments. The caller can therefore preserve one complete assistant message." />
+
+<Practice task="Run `persistent_chat.py` and `streaming_chat.py` with the same sufficiently long prompt. Observe when text first appears, then inspect `conversation.json` after the streaming reply completes." observation="The blocking script waits before displaying its complete reply. The streaming script displays multiple increments, while the saved history still contains one complete assistant message for the streamed reply." reflection="Which lines change response delivery, and which unchanged lines preserve the application's history and persistence boundaries?" />
+
+## Compare your complete file
+
+Use this complete file to recover from an editing mistake or compare your result after
+you have worked through the guided changes.
+
+```python
+import json
+from pathlib import Path
+from threading import Thread
+
+import torch
+from transformers import AutoModelForCausalLM, AutoTokenizer, TextIteratorStreamer
+
+MODEL_ID = "HuggingFaceTB/SmolLM2-360M-Instruct"
+MODEL_REVISION = "a10cc1512eabd3dde888204e902eca88bddb4951"
+SYSTEM_PROMPT = "You are a concise and friendly assistant."
+MAX_EXCHANGES = 4
+CONTEXT_TOKENS = 8192
+MAX_NEW_TOKENS = 48
+HISTORY_PATH = Path(__file__).with_name("conversation.json")
+TEMP_HISTORY_PATH = HISTORY_PATH.with_name(f"{HISTORY_PATH.name}.tmp")
+
+
+def new_history():
+    return [{"role": "system", "content": SYSTEM_PROMPT}]
+
+
+def validate_history(messages):
+    if not isinstance(messages, list):
+        raise ValueError("the top-level value must be a list of messages")
+    if not messages:
+        raise ValueError("the message list must begin with the system message")
+
+    for index, message in enumerate(messages):
+        if not isinstance(message, dict) or set(message) != {"role", "content"}:
+            raise ValueError(
+                f"message {index} must contain only string role and content fields"
+            )
+        if not isinstance(message["role"], str) or not isinstance(
+            message["content"], str
+        ):
+            raise ValueError(f"message {index} role and content must be strings")
+
+    if messages[0] != new_history()[0]:
+        raise ValueError("message 0 must be the unchanged system message")
+    if len(messages) % 2 == 0:
+        raise ValueError("history must contain complete user/assistant exchanges")
+
+    for index, message in enumerate(messages[1:], start=1):
+        expected_role = "user" if index % 2 == 1 else "assistant"
+        if message["role"] != expected_role:
+            raise ValueError(f"message {index} must have role {expected_role!r}")
+
+
+def load_history():
+    if not HISTORY_PATH.exists():
+        return new_history()
+
+    try:
+        with HISTORY_PATH.open(encoding="utf-8") as history_file:
+            messages = json.load(history_file)
+        validate_history(messages)
+    except (OSError, json.JSONDecodeError, ValueError) as error:
+        raise SystemExit(
+            f"Cannot load {HISTORY_PATH.name}: {error}\n"
+            "The saved file was not changed. Move it aside for inspection, then restart."
+        ) from error
+
+    exchanges = (len(messages) - 1) // 2
+    print(f"Restored {exchanges} complete exchanges from {HISTORY_PATH.name}.")
+    return messages
+
+
+def save_history(messages):
+    validate_history(messages)
+    with TEMP_HISTORY_PATH.open("w", encoding="utf-8") as history_file:
+        json.dump(messages, history_file, indent=2)
+        history_file.write("\n")
+    TEMP_HISTORY_PATH.replace(HISTORY_PATH)
+
+
+def clear_saved_history():
+    HISTORY_PATH.unlink(missing_ok=True)
+    TEMP_HISTORY_PATH.unlink(missing_ok=True)
+
+
+messages = load_history()
+
+if not torch.cuda.is_available():
+    raise RuntimeError(
+        "CUDA is not available. Stop here and return to the DGX Spark readiness check."
+    )
+
+device = torch.device("cuda:0")
+print(f"Using GPU: {torch.cuda.get_device_name(device)}")
+
+tokenizer = AutoTokenizer.from_pretrained(MODEL_ID, revision=MODEL_REVISION)
+model = AutoModelForCausalLM.from_pretrained(
+    MODEL_ID,
+    revision=MODEL_REVISION,
+    dtype=torch.bfloat16,
+).to(device)
+print(f"Model device: {next(model.parameters()).device}")
+
+model.generation_config.do_sample = False
+model.generation_config.temperature = None
+model.generation_config.top_p = None
+model.generation_config.top_k = None
+
+
+def count_prompt_tokens(messages):
+    input_ids = tokenizer.apply_chat_template(
+        messages,
+        add_generation_prompt=True,
+        tokenize=True,
+        tokenizer_kwargs={"verbose": False},
+    )
+    return len(input_ids)
+
+
+def fit_next_turn(messages, user_text):
+    candidate = [message.copy() for message in messages]
+    candidate.append({"role": "user", "content": user_text})
+    removed_exchanges = 0
+
+    while len(candidate) > 2 and (
+        (len(candidate) - 2) // 2 >= MAX_EXCHANGES
+        or count_prompt_tokens(candidate) + MAX_NEW_TOKENS > CONTEXT_TOKENS
+    ):
+        del candidate[1:3]
+        removed_exchanges += 1
+
+    if count_prompt_tokens(candidate) + MAX_NEW_TOKENS > CONTEXT_TOKENS:
+        return None, 0
+
+    return candidate, removed_exchanges
+
+
+def stream_reply(messages):
+    """Display generated text incrementally and return the complete reply."""
+    inputs = tokenizer.apply_chat_template(
+        messages,
+        add_generation_prompt=True,
+        tokenize=True,
+        return_dict=True,
+        return_tensors="pt",
+    ).to(device)
+    streamer = TextIteratorStreamer(
+        tokenizer,
+        skip_prompt=True,
+        skip_special_tokens=True,
+    )
+    generation_kwargs = {
+        **inputs,
+        "max_new_tokens": MAX_NEW_TOKENS,
+        "streamer": streamer,
+    }
+    worker = Thread(target=model.generate, kwargs=generation_kwargs)
+    worker.start()
+
+    fragments = []
+    print("Assistant: ", end="", flush=True)
+    for fragment in streamer:
+        fragments.append(fragment)
+        print(fragment, end="", flush=True)
+    print()
+    worker.join()
+    return "".join(fragments)
+
+
+print("Chat ready. Type /reset to clear the conversation or /quit to exit.")
+
+while True:
+    try:
+        user_text = input("\nYou: ").strip()
+    except (EOFError, KeyboardInterrupt):
+        print("\nChat ended.")
+        break
+
+    if not user_text:
+        print("Enter a message, /reset, or /quit.")
+        continue
+    if user_text == "/quit":
+        print("Chat ended.")
+        break
+    if user_text == "/reset":
+        messages = new_history()
+        clear_saved_history()
+        print("Conversation reset. Saved history was removed; the system prompt is unchanged.")
+        continue
+
+    next_messages, removed_exchanges = fit_next_turn(messages, user_text)
+    if next_messages is None:
+        print("That message is too long to fit. Shorten it and try again.")
+        print("Your existing conversation history is unchanged.")
+        continue
+
+    if removed_exchanges:
+        label = "exchange" if removed_exchanges == 1 else "exchanges"
+        print(
+            f"Context limit reached. Removed {removed_exchanges} oldest complete {label}."
+        )
+
+    reply = stream_reply(next_messages)
+    next_messages.append({"role": "assistant", "content": reply})
+    save_history(next_messages)
+    messages = next_messages
+```
+
+## Troubleshooting
+
+### The persistent baseline no longer runs
+
+Stop and return to [Save and resume a conversation](../save-and-resume-a-conversation/).
+Do not change the NVIDIA driver, CUDA toolkit, model revision, package versions, or lock
+file. This Lesson changes reply delivery around the known-working runtime.
+
+### Python reports a syntax, indentation, or missing-name error
+
+Compare the reported line with the matching guided block. Confirm both imports are
+present and that `stream_reply` replaced the entire old helper. If the edits have
+drifted, remove only `streaming_chat.py`, copy `persistent_chat.py` again, and repeat the
+changes.
+
+### The reply still appears all at once
+
+Use a prompt that requests several short items so generation lasts long enough to
+observe. Confirm the call is `stream_reply(next_messages)`, `worker.start()` occurs
+before the streamer loop, and fragment printing uses `end=""` and `flush=True`.
+Fragment sizes vary, so very short replies may appear in only one visible update.
+
+### The prompt or special tokens appear in the reply
+
+Confirm the streamer uses both `skip_prompt=True` and `skip_special_tokens=True`. These
+options affect displayed text; they do not change the model input or saved history.
+
+### Each reply prints twice
+
+Remove the old `print(f"Assistant: {reply}")` from the input loop. `stream_reply`
+already prints the prefix and streamed fragments before returning the assembled text.
+
+### The environment or model cache is missing
+
+Restore the internet connection and run `uv sync --locked`, followed by
+`uv run python streaming_chat.py`. Do not change the lock file or dependency versions.
+
+## You streamed a local chatbot reply
+
+- I preserved `persistent_chat.py` and ran `streaming_chat.py` on `cuda:0`.
+- I used `TextIteratorStreamer` to receive decoded text during generation.
+- I used one worker thread so the main flow could display fragments immediately.
+- I observed a sufficiently long deterministic reply appear in multiple increments.
+- I assembled the fragments into one complete assistant message.
+- I kept the model pins, bounded history, reset behavior, and persistence format unchanged.
+- I can explain why response streaming changes delivery rather than model memory.
+
+<NextStep href="/" reason="Keep `~/ai-builders-path/first-local-model` in place. It now contains the unchanged persistence baseline and a separate chatbot that displays each local reply while it is generated." />
