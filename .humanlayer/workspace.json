@@ -1,0 +1,14 @@
+{
+  "setupBlocksFirstSession": true,
+  "pathTemplate": "~/worktrees/humanlayer/{{ TASKSLUG }}/{{ REPOBASENAME }}",
+  "branchTemplate": "{{ TASKSLUG }}",
+  "sourceRef": "origin/main",
+  "setupCommand": "./scripts/humanlayer-setup",
+  "repos": [
+    {
+      "localPath": ".",
+      "description": "AI Builders Path",
+      "primary": true
+    }
+  ]
+}
