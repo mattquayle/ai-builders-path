@@ -34,6 +34,14 @@ const requiredLessonFragments = [
 	'Restored 2 complete exchanges from conversation.json.',
 	'Conversation reset. Saved history was removed; the system prompt is unchanged.',
 	'complete user/assistant exchanges',
+	'unencrypted local data',
+	'can read the conversation.',
+	'atomic save',
+	'conversation.json.tmp',
+	'Malformed JSON or an incomplete exchange stops startup without changing',
+	'The saved file was not changed. Move it aside for inspection, then restart.',
+	'rejected before model loading',
+	'non-destructive rejection',
 	'<QuickCheck',
 	'<Practice',
 	'## Compare your complete file',
@@ -45,18 +53,33 @@ const requiredReferenceFragments = [
 	'from pathlib import Path',
 	'MODEL_ID = "HuggingFaceTB/SmolLM2-360M-Instruct"',
 	'MODEL_REVISION = "a10cc1512eabd3dde888204e902eca88bddb4951"',
+	'MAX_EXCHANGES = 4',
+	'CONTEXT_TOKENS = 8192',
+	'MAX_NEW_TOKENS = 48',
 	'HISTORY_PATH = Path(__file__).with_name("conversation.json")',
+	'TEMP_HISTORY_PATH = HISTORY_PATH.with_name(f"{HISTORY_PATH.name}.tmp")',
 	'def new_history():',
+	'def validate_history(messages):',
 	'def load_history():',
 	'def save_history(messages):',
 	'def clear_saved_history():',
+	'if not isinstance(messages, list):',
+	'set(message) != {"role", "content"}',
+	'if messages[0] != new_history()[0]:',
+	'expected_role = "user" if index % 2 == 1 else "assistant"',
+	'except (OSError, json.JSONDecodeError, ValueError) as error:',
+	'raise SystemExit(',
+	'TEMP_HISTORY_PATH.replace(HISTORY_PATH)',
 	'messages = load_history()',
 	'clear_saved_history()',
-	'save_history(messages)',
+	'save_history(next_messages)',
 	'def count_prompt_tokens(messages):',
 	'def fit_next_turn(messages, user_text):',
 	'def generate_reply(messages):',
 	'del candidate[1:3]',
+	'device = torch.device("cuda:0")',
+	'dtype=torch.bfloat16',
+	'outputs = model.generate(**inputs, max_new_tokens=MAX_NEW_TOKENS)',
 	'model.generation_config.do_sample = False',
 ];
 
@@ -89,15 +112,46 @@ if (!previousLesson.includes('<NextStep href="../save-and-resume-a-conversation/
 if (!lesson.includes('<NextStep href="/"')) missing.push('lesson: root endpoint NextStep');
 if (!startHere.includes('quit, restart, and resume the conversation')) missing.push('Start Here: persistent conversation path description');
 
-const appendIndex = reference.indexOf('messages.append({"role": "assistant", "content": reply})');
-const saveIndex = reference.indexOf('save_history(messages)', appendIndex);
+const appendIndex = reference.indexOf('next_messages.append({"role": "assistant", "content": reply})');
+const saveIndex = reference.indexOf('save_history(next_messages)', appendIndex);
 if (appendIndex < 0 || saveIndex < appendIndex) missing.push('reference: save only after assistant reply append');
+const memoryCommitIndex = reference.indexOf('messages = next_messages', saveIndex);
+if (memoryCommitIndex < saveIndex) missing.push('reference: update memory only after the atomic save');
+
+const validationIndex = reference.indexOf('def validate_history(messages):');
+const loadFunctionIndex = reference.indexOf('def load_history():');
+const loadCallIndex = reference.indexOf('messages = load_history()');
+const cudaIndex = reference.indexOf('if not torch.cuda.is_available():');
+if (validationIndex < 0 || loadFunctionIndex < validationIndex || loadCallIndex < loadFunctionIndex || cudaIndex < loadCallIndex) {
+	missing.push('reference: validate saved history before CUDA and model loading');
+}
+
+const loadEnd = reference.indexOf('\ndef save_history(messages):', loadFunctionIndex);
+const loadBranch = reference.slice(loadFunctionIndex, loadEnd);
+if (!loadBranch.includes('validate_history(messages)') || !loadBranch.includes('The saved file was not changed.')) {
+	missing.push('reference: reject invalid saved history without overwriting it');
+}
+
+const saveFunctionIndex = reference.indexOf('def save_history(messages):');
+const saveEnd = reference.indexOf('\ndef clear_saved_history():', saveFunctionIndex);
+const saveBranch = reference.slice(saveFunctionIndex, saveEnd);
+const tempWriteIndex = saveBranch.indexOf('TEMP_HISTORY_PATH.open("w"');
+const replaceIndex = saveBranch.indexOf('TEMP_HISTORY_PATH.replace(HISTORY_PATH)');
+if (!saveBranch.includes('validate_history(messages)') || tempWriteIndex < 0 || replaceIndex < tempWriteIndex) {
+	missing.push('reference: validate and atomically replace saved history');
+}
 
 const resetIndex = reference.indexOf('if user_text == "/reset":');
 const resetEnd = reference.indexOf('continue', resetIndex);
 const resetBranch = reference.slice(resetIndex, resetEnd);
 if (!resetBranch.includes('messages = new_history()') || !resetBranch.includes('clear_saved_history()')) {
 	missing.push('reference: reset clears memory and saved history');
+}
+const clearFunctionIndex = reference.indexOf('def clear_saved_history():');
+const clearEnd = reference.indexOf('\n\nmessages = load_history()', clearFunctionIndex);
+const clearBranch = reference.slice(clearFunctionIndex, clearEnd);
+if (!clearBranch.includes('HISTORY_PATH.unlink(missing_ok=True)') || !clearBranch.includes('TEMP_HISTORY_PATH.unlink(missing_ok=True)')) {
+	missing.push('reference: reset helper removes saved and temporary state');
 }
 
 for (const [path, expectedHash] of protectedHashes) {

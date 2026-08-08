@@ -7,6 +7,8 @@ goals:
   - Save complete conversation exchanges to a project-local JSON file
   - Restore saved conversation history when the chatbot starts
   - Clear both in-memory and saved history with reset
+  - Reject invalid saved history without overwriting it
+  - Replace valid saved history atomically
   - Explain the difference between process memory and persistent application state
 prerequisites:
   - Completion of Build a local chatbot with conversation history
@@ -72,6 +74,21 @@ exists. After generation succeeds, it will append the assistant reply and save t
 complete user/assistant exchange. A rejected message or failed generation is never
 saved as a user-only turn.
 
+The application validates saved data before it loads the model. The top level must be
+a list beginning with the unchanged system message, every message must contain string
+`role` and `content` fields, and the remaining roles must alternate between `user` and
+`assistant`. Malformed JSON or an incomplete exchange stops startup without changing
+the file, so unexpected state is never mistaken for a conversation.
+
+`conversation.json` stores the conversation text as readable, unencrypted local data.
+Do not enter secrets, credentials, or other sensitive information. Anyone who can read
+the file can read the conversation.
+
+Each successful save first writes the complete state to `conversation.json.tmp`, then
+replaces `conversation.json`. This atomic save prevents an interrupted write from
+partially replacing the last valid conversation. The temporary file is beside the
+destination so the replacement stays on the same filesystem.
+
 `/reset` must clear both copies of the state. Rebuilding only the in-memory list would
 allow the old file to restore the conversation on the next launch.
 
@@ -88,7 +105,7 @@ cp chat_model.py persistent_chat.py
 Open `persistent_chat.py` in your editor. Keep `chat_model.py` unchanged as your
 recovery baseline.
 
-### 2. Add the JSON file and history helpers
+### 2. Add the JSON file and validated history helpers
 
 At the top of the file, add these imports before `import torch`:
 
@@ -101,6 +118,7 @@ After `MAX_NEW_TOKENS = 48`, add the project-local file path:
 
 ```python
 HISTORY_PATH = Path(__file__).with_name("conversation.json")
+TEMP_HISTORY_PATH = HISTORY_PATH.with_name(f"{HISTORY_PATH.name}.tmp")
 ```
 
 Then add these helpers before the CUDA check:
@@ -110,42 +128,85 @@ def new_history():
     return [{"role": "system", "content": SYSTEM_PROMPT}]
 
 
+def validate_history(messages):
+    if not isinstance(messages, list):
+        raise ValueError("the top-level value must be a list of messages")
+    if not messages:
+        raise ValueError("the message list must begin with the system message")
+
+    for index, message in enumerate(messages):
+        if not isinstance(message, dict) or set(message) != {"role", "content"}:
+            raise ValueError(
+                f"message {index} must contain only string role and content fields"
+            )
+        if not isinstance(message["role"], str) or not isinstance(
+            message["content"], str
+        ):
+            raise ValueError(f"message {index} role and content must be strings")
+
+    if messages[0] != new_history()[0]:
+        raise ValueError("message 0 must be the unchanged system message")
+    if len(messages) % 2 == 0:
+        raise ValueError("history must contain complete user/assistant exchanges")
+
+    for index, message in enumerate(messages[1:], start=1):
+        expected_role = "user" if index % 2 == 1 else "assistant"
+        if message["role"] != expected_role:
+            raise ValueError(f"message {index} must have role {expected_role!r}")
+
+
 def load_history():
     if not HISTORY_PATH.exists():
         return new_history()
 
-    with HISTORY_PATH.open(encoding="utf-8") as history_file:
-        messages = json.load(history_file)
+    try:
+        with HISTORY_PATH.open(encoding="utf-8") as history_file:
+            messages = json.load(history_file)
+        validate_history(messages)
+    except (OSError, json.JSONDecodeError, ValueError) as error:
+        raise SystemExit(
+            f"Cannot load {HISTORY_PATH.name}: {error}\n"
+            "The saved file was not changed. Move it aside for inspection, then restart."
+        ) from error
+
     exchanges = (len(messages) - 1) // 2
     print(f"Restored {exchanges} complete exchanges from {HISTORY_PATH.name}.")
     return messages
 
 
 def save_history(messages):
-    with HISTORY_PATH.open("w", encoding="utf-8") as history_file:
+    validate_history(messages)
+    with TEMP_HISTORY_PATH.open("w", encoding="utf-8") as history_file:
         json.dump(messages, history_file, indent=2)
         history_file.write("\n")
+    TEMP_HISTORY_PATH.replace(HISTORY_PATH)
 
 
 def clear_saved_history():
     HISTORY_PATH.unlink(missing_ok=True)
+    TEMP_HISTORY_PATH.unlink(missing_ok=True)
 ```
 
 `new_history` keeps the original system-only starting state in one place.
-`load_history` uses it when no save exists. `save_history` writes readable JSON, and
-`clear_saved_history` succeeds whether or not a save currently exists.
+`validate_history` rejects the wrong shape, changed system identity, non-string values,
+unexpected roles, and partial exchanges. `load_history` uses a new history only when no
+save exists; it never silently replaces an invalid file. `save_history` validates the
+committed state and atomically replaces the destination through the temporary file.
+`clear_saved_history` removes both paths and succeeds whether or not they exist.
 
 ### 3. Restore history at startup
 
-Near the bottom, replace the system-only `messages = ...` assignment with:
+Immediately before the CUDA check, add:
 
 ```python
 messages = load_history()
 ```
 
-Do not change the existing model loading or the `count_prompt_tokens`, `fit_next_turn`,
-and `generate_reply` functions. Restored messages pass through the same exchange and
-token limits as before.
+Loading here validates disk state before CUDA or model loading begins. If the file is
+unsafe, the program exits quickly with a recovery message and leaves the file available
+for inspection. Do not change the existing model loading or the `count_prompt_tokens`,
+`fit_next_turn`, and `generate_reply` functions. Restored messages pass through the same
+exchange and token limits as before.
 
 ### 4. Save complete exchanges and clear them on reset
 
@@ -163,14 +224,16 @@ Then add one line after the generated assistant reply is appended:
 
 ```python
 reply = generate_reply(next_messages)
+next_messages.append({"role": "assistant", "content": reply})
+save_history(next_messages)
 messages = next_messages
-messages.append({"role": "assistant", "content": reply})
-save_history(messages)
 print(f"Assistant: {reply}")
 ```
 
 The save occurs after `generate_reply` succeeds and after the assistant message is
-appended. The file therefore receives a complete exchange, not a proposed user turn.
+appended. Memory is updated only after the atomic save succeeds. If fitting, generation,
+or saving fails, the previously committed in-memory and on-disk conversation remains
+unchanged.
 
 ### 5. Save a distinctive fact
 
@@ -242,9 +305,42 @@ This launch should not print a restored-exchanges message. Ask for the launch co
 reply should no longer rely on `cedar-47`. The unchanged system prompt still guides the
 new conversation.
 
+### 8. Observe non-destructive rejection
+
+After quitting, create intentionally malformed JSON and record its checksum:
+
+```bash
+printf '{"messages": [' > conversation.json
+sha256sum conversation.json
+uv run python persistent_chat.py
+```
+
+The program should stop before printing GPU or model details. The final lines explain
+both the problem and the recovery boundary:
+
+```text
+Cannot load conversation.json: Expecting value: line 1 column 15 (char 14)
+The saved file was not changed. Move it aside for inspection, then restart.
+```
+
+Python's exact JSON location can vary with the invalid text. Confirm that startup did
+not overwrite the evidence:
+
+```bash
+sha256sum conversation.json
+mv conversation.json conversation.invalid.json
+uv run python persistent_chat.py
+```
+
+The two checksums should match. Moving the invalid file aside is deliberate recovery:
+it preserves the original data for inspection and allows the application to start with
+system-only history. Do not fix an unexpected file by letting the program overwrite it.
+
 <QuickCheck question="Why does the program save only after appending the assistant reply?" answers={["So the saved state contains complete user/assistant exchanges.", "Because JSON cannot represent user messages by themselves.", "So the model can remember the reply without receiving history again."]} explanation="The application commits a turn only after generation succeeds. Saving after the assistant reply prevents a user-only partial exchange from becoming the next run's conversation state." />
 
-<Practice task="Run one new exchange, quit, and inspect `conversation.json` in your editor. Restart and confirm the exchange is restored. Then run `/reset` and check that `conversation.json` has been removed." observation="The file contains the system message followed by complete user/assistant pairs. Restart loads those pairs, while reset returns to a system-only in-memory history and removes the file." reflection="Which state belongs to the running Python process, which state survives on disk, and why must reset update both?" />
+<QuickCheck question="Why does `save_history` write a temporary file and then replace `conversation.json`?" answers={["So an interrupted write does not partially replace the last valid conversation.", "So the model can read both files during generation.", "Because JSON files cannot be updated directly."]} explanation="Replacement is the commit point. The complete temporary file becomes the saved conversation in one filesystem operation, rather than exposing a partially written destination." />
+
+<Practice task="Create a structurally invalid `conversation.json` containing the correct system message followed by one user message with no assistant reply. Record its checksum, start the program, and then check the file again. Move it aside, run one valid exchange, and inspect the resulting JSON and project directory." observation="The user-only history is rejected before model loading and its checksum stays unchanged. A valid save contains the system message plus an alternating user/assistant pair, and `conversation.json.tmp` does not remain after replacement." reflection="How do validation, complete-exchange commits, and atomic replacement protect three different parts of the persistence boundary? Remember that the readable conversation file is unencrypted." />
 
 ## Compare your complete file
 
@@ -265,32 +361,73 @@ MAX_EXCHANGES = 4
 CONTEXT_TOKENS = 8192
 MAX_NEW_TOKENS = 48
 HISTORY_PATH = Path(__file__).with_name("conversation.json")
+TEMP_HISTORY_PATH = HISTORY_PATH.with_name(f"{HISTORY_PATH.name}.tmp")
 
 
 def new_history():
     return [{"role": "system", "content": SYSTEM_PROMPT}]
 
 
+def validate_history(messages):
+    if not isinstance(messages, list):
+        raise ValueError("the top-level value must be a list of messages")
+    if not messages:
+        raise ValueError("the message list must begin with the system message")
+
+    for index, message in enumerate(messages):
+        if not isinstance(message, dict) or set(message) != {"role", "content"}:
+            raise ValueError(
+                f"message {index} must contain only string role and content fields"
+            )
+        if not isinstance(message["role"], str) or not isinstance(
+            message["content"], str
+        ):
+            raise ValueError(f"message {index} role and content must be strings")
+
+    if messages[0] != new_history()[0]:
+        raise ValueError("message 0 must be the unchanged system message")
+    if len(messages) % 2 == 0:
+        raise ValueError("history must contain complete user/assistant exchanges")
+
+    for index, message in enumerate(messages[1:], start=1):
+        expected_role = "user" if index % 2 == 1 else "assistant"
+        if message["role"] != expected_role:
+            raise ValueError(f"message {index} must have role {expected_role!r}")
+
+
 def load_history():
     if not HISTORY_PATH.exists():
         return new_history()
 
-    with HISTORY_PATH.open(encoding="utf-8") as history_file:
-        messages = json.load(history_file)
+    try:
+        with HISTORY_PATH.open(encoding="utf-8") as history_file:
+            messages = json.load(history_file)
+        validate_history(messages)
+    except (OSError, json.JSONDecodeError, ValueError) as error:
+        raise SystemExit(
+            f"Cannot load {HISTORY_PATH.name}: {error}\n"
+            "The saved file was not changed. Move it aside for inspection, then restart."
+        ) from error
+
     exchanges = (len(messages) - 1) // 2
     print(f"Restored {exchanges} complete exchanges from {HISTORY_PATH.name}.")
     return messages
 
 
 def save_history(messages):
-    with HISTORY_PATH.open("w", encoding="utf-8") as history_file:
+    validate_history(messages)
+    with TEMP_HISTORY_PATH.open("w", encoding="utf-8") as history_file:
         json.dump(messages, history_file, indent=2)
         history_file.write("\n")
+    TEMP_HISTORY_PATH.replace(HISTORY_PATH)
 
 
 def clear_saved_history():
     HISTORY_PATH.unlink(missing_ok=True)
+    TEMP_HISTORY_PATH.unlink(missing_ok=True)
 
+
+messages = load_history()
 
 if not torch.cuda.is_available():
     raise RuntimeError(
@@ -357,7 +494,6 @@ def generate_reply(messages):
     )
 
 
-messages = load_history()
 print("Chat ready. Type /reset to clear the conversation or /quit to exit.")
 
 while True:
@@ -392,9 +528,9 @@ while True:
         )
 
     reply = generate_reply(next_messages)
+    next_messages.append({"role": "assistant", "content": reply})
+    save_history(next_messages)
     messages = next_messages
-    messages.append({"role": "assistant", "content": reply})
-    save_history(messages)
     print(f"Assistant: {reply}")
 ```
 
@@ -423,6 +559,28 @@ Confirm that the `/reset` branch calls both `new_history()` and
 `clear_saved_history()`. The reset message should say that saved history was removed,
 and `conversation.json` should no longer exist.
 
+### Startup says it cannot load the saved file
+
+Do not rerun the program in a way that overwrites `conversation.json`. The error means
+the file is malformed JSON or does not contain the exact system message followed by
+complete alternating user/assistant exchanges. Record its checksum and move it aside,
+for example with `mv conversation.json conversation.invalid.json`. Inspect or repair the
+copy separately. Restarting without `conversation.json` creates system-only history.
+
+### A temporary save file remains
+
+A successful save replaces `conversation.json` and leaves no `conversation.json.tmp`.
+If the temporary file remains, preserve both files for inspection and check the reported
+filesystem error. Do not rename the temporary file over the saved conversation until
+you have confirmed that it is valid, complete JSON.
+
+### The conversation contains sensitive text
+
+Stop using that saved state and run `/reset` if the chatbot can still start. Otherwise,
+move the invalid or sensitive file aside and secure or remove it yourself. The project
+stores conversation text locally as readable, unencrypted JSON; it does not provide
+encryption or secret storage.
+
 ### The environment or model cache is missing
 
 Restore the internet connection and run `uv sync --locked`, followed by
@@ -434,6 +592,9 @@ Restore the internet connection and run `uv sync --locked`, followed by
 - I saved complete conversation exchanges to project-local `conversation.json`.
 - I restarted Python and saw the saved conversation restored.
 - I used `/reset` to clear in-memory and saved history while preserving the system prompt.
+- I rejected malformed or incomplete history before model loading without changing it.
+- I can explain how temporary-file replacement makes each successful save atomic.
+- I know that `conversation.json` contains readable, unencrypted local conversation text.
 - I can explain that persistence belongs to the application, not the model.
 
 <NextStep href="/" reason="Keep `~/ai-builders-path/first-local-model` in place. It now contains a bounded local chatbot whose application-owned conversation can survive a process restart." />
