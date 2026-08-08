@@ -13,6 +13,10 @@ const lessons = [
 		path: 'src/content/docs/dgx-spark/build-a-local-chatbot-with-conversation-history.mdx',
 		terms: ['message-role', 'conversation-history', 'token', 'context-window'],
 	},
+	{
+		path: 'src/content/docs/dgx-spark/save-and-resume-a-conversation.mdx',
+		terms: ['conversation-history', 'persistence'],
+	},
 ];
 
 const missingLinks = lessons.flatMap(({ path, terms }) => {

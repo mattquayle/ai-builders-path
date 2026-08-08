@@ -32,7 +32,7 @@ const requiredLessonFragments = [
 	'MAX_EXCHANGES` from `4` to `2`',
 	'<QuickCheck',
 	'<Practice',
-	'<NextStep href="/"',
+	'<NextStep href="../save-and-resume-a-conversation/"',
 	'## Compare your complete file',
 ];
 const requiredTermIds = ['message-role', 'conversation-history', 'token', 'context-window'];

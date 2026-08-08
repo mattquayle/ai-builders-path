@@ -22,3 +22,6 @@ pnpm-debug.log*
 
 # HumanLayer machine-local workspace overrides
 .humanlayer/workspace.local.json
+
+# Riptide artifacts (cloud-synced)
+.humanlayer/tasks/
