@@ -1,0 +1,439 @@
+---
+title: Save and resume a conversation
+description: Extend the terminal chatbot so one conversation survives quitting and restarting the Python process.
+kind: lesson
+duration: 30–45 minutes
+goals:
+  - Save complete conversation exchanges to a project-local JSON file
+  - Restore saved conversation history when the chatbot starts
+  - Clear both in-memory and saved history with reset
+  - Explain the difference between process memory and persistent application state
+prerequisites:
+  - Completion of Build a local chatbot with conversation history
+  - The retained first-local-model workspace with chat_model.py, its locked environment, and cached model
+  - Basic Python including functions, lists, dictionaries, conditionals, loops, and file operations
+  - An internet connection is not required when the locked environment and model remain cached
+---
+
+import QuickCheck from '../../../components/lesson/QuickCheck.astro';
+import Practice from '../../../components/lesson/Practice.astro';
+import NextStep from '../../../components/lesson/NextStep.astro';
+import Term from '../../../components/lesson/Term.astro';
+
+## Why this matters
+
+Your terminal chatbot keeps <Term id="conversation-history">conversation history</Term>
+in a Python list. That works while `chat_model.py` is running, but quitting destroys the
+process and its list. A useful application often needs its state to last longer than one
+run.
+
+In this Lesson you will add <Term id="persistence">persistence</Term>: the application
+will save one conversation to `conversation.json` after every complete exchange and
+load it the next time the chatbot starts. The model still does not remember earlier
+calls. Python restores the messages and sends them back to the same pinned model.
+
+## What you'll do
+
+You will preserve `chat_model.py`, copy it to `persistent_chat.py`, add JSON load, save,
+and clear helpers, and connect those helpers to startup, completed replies, and
+`/reset`. You will prove the result by saving a distinctive fact, quitting, restarting,
+and asking the chatbot to recall it.
+
+The work should take 30–45 minutes. It does not add a package or change the model,
+revision, CUDA device, generation settings, or bounded-context behavior.
+
+## Before you begin
+
+Open Terminal and return to the retained workspace:
+
+```bash
+cd ~/ai-builders-path/first-local-model
+```
+
+Make sure the chatbot from the previous Lesson still runs:
+
+```bash
+uv run python chat_model.py
+```
+
+Continue when you see `Using GPU: NVIDIA GB10`, `Model device: cuda:0`, and the `You:`
+prompt. Enter `/quit`. If this baseline fails, return to
+[Build a local chatbot with conversation history](../build-a-local-chatbot-with-conversation-history/)
+before changing anything.
+
+## Learn it
+
+Process memory is temporary. When Python exits, the `messages` list disappears. A file
+is separate from that process, so data written to a file can be read by a later run.
+
+`conversation.json` will contain the same ordered message dictionaries that the
+chatbot already uses. On startup, the application will load that list if the file
+exists. After generation succeeds, it will append the assistant reply and save the
+complete user/assistant exchange. A rejected message or failed generation is never
+saved as a user-only turn.
+
+`/reset` must clear both copies of the state. Rebuilding only the in-memory list would
+allow the old file to restore the conversation on the next launch.
+
+## Guided steps
+
+### 1. Preserve the working chatbot
+
+Copy the known-working chatbot rather than editing it in place:
+
+```bash
+cp chat_model.py persistent_chat.py
+```
+
+Open `persistent_chat.py` in your editor. Keep `chat_model.py` unchanged as your
+recovery baseline.
+
+### 2. Add the JSON file and history helpers
+
+At the top of the file, add these imports before `import torch`:
+
+```python
+import json
+from pathlib import Path
+```
+
+After `MAX_NEW_TOKENS = 48`, add the project-local file path:
+
+```python
+HISTORY_PATH = Path(__file__).with_name("conversation.json")
+```
+
+Then add these helpers before the CUDA check:
+
+```python
+def new_history():
+    return [{"role": "system", "content": SYSTEM_PROMPT}]
+
+
+def load_history():
+    if not HISTORY_PATH.exists():
+        return new_history()
+
+    with HISTORY_PATH.open(encoding="utf-8") as history_file:
+        messages = json.load(history_file)
+    exchanges = (len(messages) - 1) // 2
+    print(f"Restored {exchanges} complete exchanges from {HISTORY_PATH.name}.")
+    return messages
+
+
+def save_history(messages):
+    with HISTORY_PATH.open("w", encoding="utf-8") as history_file:
+        json.dump(messages, history_file, indent=2)
+        history_file.write("\n")
+
+
+def clear_saved_history():
+    HISTORY_PATH.unlink(missing_ok=True)
+```
+
+`new_history` keeps the original system-only starting state in one place.
+`load_history` uses it when no save exists. `save_history` writes readable JSON, and
+`clear_saved_history` succeeds whether or not a save currently exists.
+
+### 3. Restore history at startup
+
+Near the bottom, replace the system-only `messages = ...` assignment with:
+
+```python
+messages = load_history()
+```
+
+Do not change the existing model loading or the `count_prompt_tokens`, `fit_next_turn`,
+and `generate_reply` functions. Restored messages pass through the same exchange and
+token limits as before.
+
+### 4. Save complete exchanges and clear them on reset
+
+Replace the `/reset` branch with:
+
+```python
+if user_text == "/reset":
+    messages = new_history()
+    clear_saved_history()
+    print("Conversation reset. Saved history was removed; the system prompt is unchanged.")
+    continue
+```
+
+Then add one line after the generated assistant reply is appended:
+
+```python
+reply = generate_reply(next_messages)
+messages = next_messages
+messages.append({"role": "assistant", "content": reply})
+save_history(messages)
+print(f"Assistant: {reply}")
+```
+
+The save occurs after `generate_reply` succeeds and after the assistant message is
+appended. The file therefore receives a complete exchange, not a proposed user turn.
+
+### 5. Save a distinctive fact
+
+Run the persistent chatbot:
+
+```bash
+uv run python persistent_chat.py
+```
+
+Enter a fact and ask about it:
+
+```text
+You: My launch code is cedar-47.
+Assistant: Understood. Your launch code is cedar-47.
+
+You: What is my launch code?
+Assistant: Your launch code is cedar-47.
+```
+
+Exact wording may differ. After the replies, confirm that the save file exists:
+
+```bash
+ls -l conversation.json
+```
+
+Enter `/quit`. Quitting does not need a separate save because each completed exchange
+was already written.
+
+### 6. Restart and prove the conversation resumed
+
+Start the same file again:
+
+```bash
+uv run python persistent_chat.py
+```
+
+Before the `You:` prompt, look for:
+
+```text
+Restored 2 complete exchanges from conversation.json.
+```
+
+Ask again without re-entering the fact:
+
+```text
+You: What is my launch code?
+```
+
+The reply should identify `cedar-47`. The later Python process loaded the messages from
+disk and replayed them. The model itself did not retain the first process's state.
+
+### 7. Reset memory and disk
+
+Run `/reset`, then quit and restart:
+
+```text
+You: /reset
+Conversation reset. Saved history was removed; the system prompt is unchanged.
+
+You: /quit
+Chat ended.
+```
+
+```bash
+uv run python persistent_chat.py
+```
+
+This launch should not print a restored-exchanges message. Ask for the launch code; the
+reply should no longer rely on `cedar-47`. The unchanged system prompt still guides the
+new conversation.
+
+<QuickCheck question="Why does the program save only after appending the assistant reply?" answers={["So the saved state contains complete user/assistant exchanges.", "Because JSON cannot represent user messages by themselves.", "So the model can remember the reply without receiving history again."]} explanation="The application commits a turn only after generation succeeds. Saving after the assistant reply prevents a user-only partial exchange from becoming the next run's conversation state." />
+
+<Practice task="Run one new exchange, quit, and inspect `conversation.json` in your editor. Restart and confirm the exchange is restored. Then run `/reset` and check that `conversation.json` has been removed." observation="The file contains the system message followed by complete user/assistant pairs. Restart loads those pairs, while reset returns to a system-only in-memory history and removes the file." reflection="Which state belongs to the running Python process, which state survives on disk, and why must reset update both?" />
+
+## Compare your complete file
+
+Use this complete file to recover from an editing mistake or compare your result after
+you have worked through the guided changes.
+
+```python
+import json
+from pathlib import Path
+
+import torch
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+MODEL_ID = "HuggingFaceTB/SmolLM2-360M-Instruct"
+MODEL_REVISION = "a10cc1512eabd3dde888204e902eca88bddb4951"
+SYSTEM_PROMPT = "You are a concise and friendly assistant."
+MAX_EXCHANGES = 4
+CONTEXT_TOKENS = 8192
+MAX_NEW_TOKENS = 48
+HISTORY_PATH = Path(__file__).with_name("conversation.json")
+
+
+def new_history():
+    return [{"role": "system", "content": SYSTEM_PROMPT}]
+
+
+def load_history():
+    if not HISTORY_PATH.exists():
+        return new_history()
+
+    with HISTORY_PATH.open(encoding="utf-8") as history_file:
+        messages = json.load(history_file)
+    exchanges = (len(messages) - 1) // 2
+    print(f"Restored {exchanges} complete exchanges from {HISTORY_PATH.name}.")
+    return messages
+
+
+def save_history(messages):
+    with HISTORY_PATH.open("w", encoding="utf-8") as history_file:
+        json.dump(messages, history_file, indent=2)
+        history_file.write("\n")
+
+
+def clear_saved_history():
+    HISTORY_PATH.unlink(missing_ok=True)
+
+
+if not torch.cuda.is_available():
+    raise RuntimeError(
+        "CUDA is not available. Stop here and return to the DGX Spark readiness check."
+    )
+
+device = torch.device("cuda:0")
+print(f"Using GPU: {torch.cuda.get_device_name(device)}")
+
+tokenizer = AutoTokenizer.from_pretrained(MODEL_ID, revision=MODEL_REVISION)
+model = AutoModelForCausalLM.from_pretrained(
+    MODEL_ID,
+    revision=MODEL_REVISION,
+    dtype=torch.bfloat16,
+).to(device)
+print(f"Model device: {next(model.parameters()).device}")
+
+model.generation_config.do_sample = False
+model.generation_config.temperature = None
+model.generation_config.top_p = None
+model.generation_config.top_k = None
+
+
+def count_prompt_tokens(messages):
+    input_ids = tokenizer.apply_chat_template(
+        messages,
+        add_generation_prompt=True,
+        tokenize=True,
+        tokenizer_kwargs={"verbose": False},
+    )
+    return len(input_ids)
+
+
+def fit_next_turn(messages, user_text):
+    candidate = [message.copy() for message in messages]
+    candidate.append({"role": "user", "content": user_text})
+    removed_exchanges = 0
+
+    while len(candidate) > 2 and (
+        (len(candidate) - 2) // 2 >= MAX_EXCHANGES
+        or count_prompt_tokens(candidate) + MAX_NEW_TOKENS > CONTEXT_TOKENS
+    ):
+        del candidate[1:3]
+        removed_exchanges += 1
+
+    if count_prompt_tokens(candidate) + MAX_NEW_TOKENS > CONTEXT_TOKENS:
+        return None, 0
+
+    return candidate, removed_exchanges
+
+
+def generate_reply(messages):
+    inputs = tokenizer.apply_chat_template(
+        messages,
+        add_generation_prompt=True,
+        tokenize=True,
+        return_dict=True,
+        return_tensors="pt",
+    ).to(device)
+    outputs = model.generate(**inputs, max_new_tokens=MAX_NEW_TOKENS)
+    return tokenizer.decode(
+        outputs[0][inputs["input_ids"].shape[-1] :],
+        skip_special_tokens=True,
+    )
+
+
+messages = load_history()
+print("Chat ready. Type /reset to clear the conversation or /quit to exit.")
+
+while True:
+    try:
+        user_text = input("\nYou: ").strip()
+    except (EOFError, KeyboardInterrupt):
+        print("\nChat ended.")
+        break
+
+    if not user_text:
+        print("Enter a message, /reset, or /quit.")
+        continue
+    if user_text == "/quit":
+        print("Chat ended.")
+        break
+    if user_text == "/reset":
+        messages = new_history()
+        clear_saved_history()
+        print("Conversation reset. Saved history was removed; the system prompt is unchanged.")
+        continue
+
+    next_messages, removed_exchanges = fit_next_turn(messages, user_text)
+    if next_messages is None:
+        print("That message is too long to fit. Shorten it and try again.")
+        print("Your existing conversation history is unchanged.")
+        continue
+
+    if removed_exchanges:
+        label = "exchange" if removed_exchanges == 1 else "exchanges"
+        print(
+            f"Context limit reached. Removed {removed_exchanges} oldest complete {label}."
+        )
+
+    reply = generate_reply(next_messages)
+    messages = next_messages
+    messages.append({"role": "assistant", "content": reply})
+    save_history(messages)
+    print(f"Assistant: {reply}")
+```
+
+## Troubleshooting
+
+### The known-working chatbot no longer runs
+
+Stop and return to
+[Build a local chatbot with conversation history](../build-a-local-chatbot-with-conversation-history/).
+Do not change the NVIDIA driver, CUDA toolkit, model revision, package versions, or lock
+file. This Lesson adds file persistence around that known-working runtime.
+
+### Python reports a syntax, indentation, or missing-name error
+
+Compare the reported line with the matching guided block. If the edits have drifted,
+remove only `persistent_chat.py`, copy `chat_model.py` again, and repeat the changes.
+
+### The chatbot does not restore a conversation
+
+Confirm that `conversation.json` is beside `persistent_chat.py` and that you completed
+an assistant reply before quitting. A proposed or rejected user message is not saved.
+
+### Reset history returns after a restart
+
+Confirm that the `/reset` branch calls both `new_history()` and
+`clear_saved_history()`. The reset message should say that saved history was removed,
+and `conversation.json` should no longer exist.
+
+### The environment or model cache is missing
+
+Restore the internet connection and run `uv sync --locked`, followed by
+`uv run python persistent_chat.py`. Do not change the lock file or dependency versions.
+
+## You saved and resumed a conversation
+
+- I preserved `chat_model.py` and ran `persistent_chat.py` on `cuda:0`.
+- I saved complete conversation exchanges to project-local `conversation.json`.
+- I restarted Python and saw the saved conversation restored.
+- I used `/reset` to clear in-memory and saved history while preserving the system prompt.
+- I can explain that persistence belongs to the application, not the model.
+
+<NextStep href="/" reason="Keep `~/ai-builders-path/first-local-model` in place. It now contains a bounded local chatbot whose application-owned conversation can survive a process restart." />

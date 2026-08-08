@@ -26,6 +26,7 @@ export default defineConfig({
 						{ label: 'Check that your DGX Spark is ready', link: '/dgx-spark/check-that-your-spark-is-ready/' },
 						{ label: 'Run your first local AI model', link: '/dgx-spark/run-your-first-local-ai-model/' },
 						{ label: 'Build a local chatbot with conversation history', link: '/dgx-spark/build-a-local-chatbot-with-conversation-history/' },
+						{ label: 'Save and resume a conversation', link: '/dgx-spark/save-and-resume-a-conversation/' },
 					],
 				},
 				{
